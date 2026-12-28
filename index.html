@@ -1,2266 +1,357 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js" data-view="cover">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Abir Shaikh — Java Full Stack Developer</title>
-    <meta name="description" content="Portfolio of Abir Shaikh, a passionate Java Full Stack Developer from Kolkata specializing in Spring Boot, React, and modern web technologies.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/devicon.min.css">
-    <style>
-        /* ========================================
-           CSS RESET & CUSTOM PROPERTIES
-        ======================================== */
-        *, *::before, *::after {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        :root {
-            --bg: #FAFAF9;
-            --bg-card: #FFFFFF;
-            --bg-subtle: #F5F5F4;
-            --bg-accent: #F0EFED;
-            --text-primary: #1C1917;
-            --text-secondary: #57534E;
-            --text-muted: #A8A29E;
-            --accent: #2563EB;
-            --accent-light: #DBEAFE;
-            --accent-dark: #1D4ED8;
-            --border: #E7E5E4;
-            --border-light: #F5F5F4;
-            --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
-            --shadow-md: 0 4px 16px rgba(0,0,0,0.06);
-            --shadow-lg: 0 8px 32px rgba(0,0,0,0.08);
-            --shadow-xl: 0 16px 48px rgba(0,0,0,0.1);
-            --radius-sm: 8px;
-            --radius-md: 12px;
-            --radius-lg: 20px;
-            --radius-xl: 28px;
-            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            --font-display: 'Playfair Display', Georgia, serif;
-        }
-
-        html {
-            scroll-behavior: smooth;
-            font-size: 16px;
-        }
-
-        body {
-            font-family: var(--font-body);
-            background-color: var(--bg);
-            color: var(--text-primary);
-            line-height: 1.7;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            overflow-x: hidden;
-        }
-
-        ::selection {
-            background: var(--accent);
-            color: white;
-        }
-
-        a {
-            color: inherit;
-            text-decoration: none;
-        }
-
-        img {
-            max-width: 100%;
-            display: block;
-        }
-
-        /* ========================================
-           SCROLL ANIMATIONS
-        ======================================== */
-        .reveal {
-            opacity: 0;
-            transform: translateY(40px);
-            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-                        transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .reveal.active {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .reveal-delay-1 { transition-delay: 0.1s; }
-        .reveal-delay-2 { transition-delay: 0.2s; }
-        .reveal-delay-3 { transition-delay: 0.3s; }
-        .reveal-delay-4 { transition-delay: 0.4s; }
-
-        /* ========================================
-           NAVIGATION
-        ======================================== */
-        .navbar {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 1000;
-            padding: 0 2rem;
-            transition: var(--transition);
-            background: rgba(250, 250, 249, 0.8);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-bottom: 1px solid transparent;
-        }
-
-        .navbar.scrolled {
-            border-bottom-color: var(--border);
-            box-shadow: var(--shadow-sm);
-        }
-
-        .navbar-inner {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            height: 72px;
-        }
-
-        .logo {
-            font-family: var(--font-display);
-            font-size: 1.5rem;
-            font-weight: 600;
-            color: var(--text-primary);
-            letter-spacing: -0.02em;
-        }
-
-        .logo span {
-            color: var(--accent);
-        }
-
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 2rem;
-            list-style: none;
-        }
-
-        .nav-links a {
-            font-size: 0.875rem;
-            font-weight: 500;
-            color: var(--text-secondary);
-            transition: color var(--transition);
-            position: relative;
-        }
-
-        .nav-links a::after {
-            content: '';
-            position: absolute;
-            bottom: -4px;
-            left: 0;
-            width: 0;
-            height: 2px;
-            background: var(--accent);
-            transition: width var(--transition);
-        }
-
-        .nav-links a:hover {
-            color: var(--text-primary);
-        }
-
-        .nav-links a:hover::after {
-            width: 100%;
-        }
-
-        .nav-cta {
-            background: var(--text-primary);
-            color: white !important;
-            padding: 0.5rem 1.25rem;
-            border-radius: 100px;
-            font-size: 0.8125rem !important;
-            font-weight: 500 !important;
-            transition: all var(--transition) !important;
-        }
-
-        .nav-cta:hover {
-            background: var(--accent) !important;
-            transform: translateY(-1px);
-        }
-
-        .nav-cta::after {
-            display: none !important;
-        }
-
-        .mobile-toggle {
-            display: none;
-            background: none;
-            border: none;
-            cursor: pointer;
-            padding: 0.5rem;
-        }
-
-        .mobile-toggle span {
-            display: block;
-            width: 24px;
-            height: 2px;
-            background: var(--text-primary);
-            margin: 6px 0;
-            transition: var(--transition);
-            border-radius: 2px;
-        }
-
-        /* ========================================
-           HERO SECTION
-        ======================================== */
-        .hero {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            padding: 8rem 2rem 4rem;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .hero-bg-pattern {
-            position: absolute;
-            inset: 0;
-            background-image: 
-                radial-gradient(circle at 20% 50%, rgba(37, 99, 235, 0.03) 0%, transparent 50%),
-                radial-gradient(circle at 80% 20%, rgba(37, 99, 235, 0.04) 0%, transparent 40%);
-            pointer-events: none;
-        }
-
-        .hero-grid-dots {
-            position: absolute;
-            inset: 0;
-            background-image: radial-gradient(circle, var(--border) 1px, transparent 1px);
-            background-size: 32px 32px;
-            opacity: 0.5;
-            pointer-events: none;
-        }
-
-        .hero-inner {
-            max-width: 1200px;
-            margin: 0 auto;
-            width: 100%;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 4rem;
-            align-items: center;
-            position: relative;
-            z-index: 1;
-        }
-
-        .hero-content {
-            max-width: 580px;
-        }
-
-        .hero-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            padding: 0.375rem 1rem;
-            border-radius: 100px;
-            font-size: 0.8125rem;
-            font-weight: 500;
-            color: var(--text-secondary);
-            margin-bottom: 1.5rem;
-            box-shadow: var(--shadow-sm);
-        }
-
-        .hero-badge .dot {
-            width: 8px;
-            height: 8px;
-            background: #22C55E;
-            border-radius: 50%;
-            animation: pulse-dot 2s ease-in-out infinite;
-        }
-
-        @keyframes pulse-dot {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.5; transform: scale(1.3); }
-        }
-
-        .hero-name {
-            font-family: var(--font-display);
-            font-size: clamp(2.75rem, 5vw, 4.25rem);
-            font-weight: 700;
-            line-height: 1.1;
-            letter-spacing: -0.03em;
-            color: var(--text-primary);
-            margin-bottom: 0.75rem;
-        }
-
-        .hero-name .accent {
-            color: var(--accent);
-            font-style: italic;
-        }
-
-        .hero-title {
-            font-size: 1.25rem;
-            font-weight: 500;
-            color: var(--accent);
-            margin-bottom: 1rem;
-        }
-
-        .hero-tagline {
-            font-family: var(--font-display);
-            font-size: 1.125rem;
-            font-style: italic;
-            color: var(--text-muted);
-            margin-bottom: 1.5rem;
-        }
-
-        .hero-description {
-            font-size: 1.0625rem;
-            line-height: 1.8;
-            color: var(--text-secondary);
-            margin-bottom: 2.5rem;
-        }
-
-        .hero-actions {
-            display: flex;
-            gap: 1rem;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        .btn-primary {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.875rem 2rem;
-            background: var(--text-primary);
-            color: white;
-            border-radius: 100px;
-            font-size: 0.9375rem;
-            font-weight: 500;
-            transition: all var(--transition);
-            border: none;
-            cursor: pointer;
-        }
-
-        .btn-primary:hover {
-            background: var(--accent);
-            transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.3);
-        }
-
-        .btn-secondary {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.875rem 2rem;
-            background: transparent;
-            color: var(--text-primary);
-            border: 1.5px solid var(--border);
-            border-radius: 100px;
-            font-size: 0.9375rem;
-            font-weight: 500;
-            transition: all var(--transition);
-            cursor: pointer;
-        }
-
-        .btn-secondary:hover {
-            border-color: var(--text-primary);
-            background: var(--bg-subtle);
-            transform: translateY(-2px);
-        }
-
-        .hero-visual {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            position: relative;
-        }
-
-        .hero-avatar-wrap {
-            width: 380px;
-            height: 380px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--accent-light), var(--bg-accent));
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-        }
-
-        .hero-avatar-wrap::before {
-            content: '';
-            position: absolute;
-            inset: -2px;
-            border-radius: 50%;
-            border: 2px dashed var(--border);
-            animation: spin-slow 30s linear infinite;
-        }
-
-        @keyframes spin-slow {
-            to { transform: rotate(360deg); }
-        }
-
-        .hero-avatar-inner {
-            width: 340px;
-            height: 340px;
-            border-radius: 50%;
-            overflow: hidden;
-            border: 4px solid var(--bg-card);
-            box-shadow: var(--shadow-lg);
-        }
-
-        .hero-avatar-inner img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .floating-badge {
-            position: absolute;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            padding: 0.75rem 1rem;
-            box-shadow: var(--shadow-md);
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.8125rem;
-            font-weight: 500;
-            animation: float 4s ease-in-out infinite;
-        }
-
-        .floating-badge:nth-child(2) {
-            top: 20%;
-            right: -10%;
-            animation-delay: 0.5s;
-        }
-
-        .floating-badge:nth-child(3) {
-            bottom: 15%;
-            left: -5%;
-            animation-delay: 1s;
-        }
-
-        .floating-badge:nth-child(4) {
-            top: 5%;
-            left: 5%;
-            animation-delay: 1.5s;
-        }
-
-        .floating-badge i {
-            color: var(--accent);
-        }
-
-        @keyframes float {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-10px); }
-        }
-
-        .hero-stats {
-            display: flex;
-            gap: 3rem;
-            margin-top: 3rem;
-            padding-top: 2rem;
-            border-top: 1px solid var(--border);
-        }
-
-        .stat-item {
-            text-align: left;
-        }
-
-        .stat-number {
-            font-size: 1.75rem;
-            font-weight: 700;
-            color: var(--text-primary);
-            letter-spacing: -0.02em;
-        }
-
-        .stat-label {
-            font-size: 0.8125rem;
-            color: var(--text-muted);
-            margin-top: 0.125rem;
-        }
-
-        /* ========================================
-           SECTION STYLES
-        ======================================== */
-        .section {
-            padding: 6rem 2rem;
-        }
-
-        .section-inner {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-
-        .section-header {
-            text-align: center;
-            margin-bottom: 4rem;
-        }
-
-        .section-label {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.15em;
-            font-weight: 600;
-            color: var(--accent);
-            margin-bottom: 1rem;
-        }
-
-        .section-label::before,
-        .section-label::after {
-            content: '';
-            width: 24px;
-            height: 1px;
-            background: var(--accent);
-            opacity: 0.4;
-        }
-
-        .section-title {
-            font-family: var(--font-display);
-            font-size: clamp(2rem, 3.5vw, 2.75rem);
-            font-weight: 700;
-            letter-spacing: -0.03em;
-            color: var(--text-primary);
-            margin-bottom: 1rem;
-        }
-
-        .section-subtitle {
-            font-size: 1.0625rem;
-            color: var(--text-secondary);
-            max-width: 560px;
-            margin: 0 auto;
-            line-height: 1.7;
-        }
-
-        /* ========================================
-           ABOUT SECTION
-        ======================================== */
-        .about {
-            background: var(--bg-card);
-            border-top: 1px solid var(--border-light);
-            border-bottom: 1px solid var(--border-light);
-        }
-
-        .about-grid {
-            display: grid;
-            grid-template-columns: 1fr 1.2fr;
-            gap: 5rem;
-            align-items: center;
-        }
-
-        .about-image-wrap {
-            position: relative;
-        }
-
-        .about-image {
-            border-radius: var(--radius-lg);
-            overflow: hidden;
-            box-shadow: var(--shadow-lg);
-            aspect-ratio: 4/5;
-            background: var(--bg-subtle);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .about-image .code-block {
-            width: 90%;
-            background: #1E1E2E;
-            border-radius: var(--radius-md);
-            padding: 1.5rem;
-            font-family: 'Fira Code', 'JetBrains Mono', monospace;
-            font-size: 0.8125rem;
-            color: #CDD6F4;
-            line-height: 1.8;
-            box-shadow: var(--shadow-xl);
-        }
-
-        .code-block .comment { color: #6C7086; }
-        .code-block .keyword { color: #CBA6F7; }
-        .code-block .type { color: #89B4FA; }
-        .code-block .string { color: #A6E3A1; }
-        .code-block .method { color: #F9E2AF; }
-        .code-block .annotation { color: #F38BA8; }
-
-        .about-decorative {
-            position: absolute;
-            width: 80px;
-            height: 80px;
-            border: 2px solid var(--accent-light);
-            border-radius: var(--radius-md);
-            top: -20px;
-            right: -20px;
-            z-index: -1;
-        }
-
-        .about-content h3 {
-            font-family: var(--font-display);
-            font-size: 1.75rem;
-            font-weight: 600;
-            margin-bottom: 1.5rem;
-            letter-spacing: -0.02em;
-        }
-
-        .about-content p {
-            font-size: 1rem;
-            color: var(--text-secondary);
-            margin-bottom: 1.25rem;
-            line-height: 1.8;
-        }
-
-        .about-details {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-            margin-top: 2rem;
-            padding-top: 2rem;
-            border-top: 1px solid var(--border);
-        }
-
-        .about-detail {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .about-detail-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: var(--radius-sm);
-            background: var(--bg-subtle);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--accent);
-            font-size: 0.875rem;
-            flex-shrink: 0;
-        }
-
-        .about-detail-text {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .about-detail-label {
-            font-size: 0.6875rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--text-muted);
-        }
-
-        .about-detail-value {
-            font-size: 0.875rem;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        /* ========================================
-           SKILLS SECTION
-        ======================================== */
-        .skills-categories {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 1.5rem;
-        }
-
-        .skill-category {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: 2rem;
-            transition: all var(--transition);
-        }
-
-        .skill-category:hover {
-            border-color: var(--accent-light);
-            box-shadow: var(--shadow-md);
-            transform: translateY(-4px);
-        }
-
-        .skill-category-header {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            margin-bottom: 1.5rem;
-        }
-
-        .skill-category-icon {
-            width: 44px;
-            height: 44px;
-            border-radius: var(--radius-sm);
-            background: var(--accent-light);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--accent);
-            font-size: 1.125rem;
-        }
-
-        .skill-category-title {
-            font-size: 1rem;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        .skill-tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-        }
-
-        .skill-tag {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.375rem;
-            padding: 0.375rem 0.875rem;
-            background: var(--bg-subtle);
-            border: 1px solid var(--border-light);
-            border-radius: 100px;
-            font-size: 0.8125rem;
-            font-weight: 500;
-            color: var(--text-secondary);
-            transition: all var(--transition);
-        }
-
-        .skill-tag:hover {
-            background: var(--accent-light);
-            color: var(--accent);
-            border-color: var(--accent-light);
-            transform: translateY(-2px);
-        }
-
-        .skill-tag i {
-            font-size: 1rem;
-        }
-
-        /* ========================================
-           TECH STACK MARQUEE
-        ======================================== */
-        .tech-marquee-section {
-            padding: 3rem 0;
-            overflow: hidden;
-            border-top: 1px solid var(--border-light);
-            border-bottom: 1px solid var(--border-light);
-            background: var(--bg-card);
-        }
-
-        .marquee-label {
-            text-align: center;
-            font-size: 0.6875rem;
-            text-transform: uppercase;
-            letter-spacing: 0.2em;
-            font-weight: 600;
-            color: var(--text-muted);
-            margin-bottom: 2rem;
-        }
-
-        .marquee-wrapper {
-            display: flex;
-            overflow: hidden;
-        }
-
-        .marquee-track {
-            display: flex;
-            gap: 3rem;
-            animation: marquee 35s linear infinite;
-            flex-shrink: 0;
-        }
-
-        .marquee-track:hover {
-            animation-play-state: paused;
-        }
-
-        @keyframes marquee {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
-        }
-
-        .tech-icon-item {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 0.5rem;
-            flex-shrink: 0;
-            opacity: 0.6;
-            transition: opacity var(--transition);
-        }
-
-        .tech-icon-item:hover {
-            opacity: 1;
-        }
-
-        .tech-icon-item i {
-            font-size: 2.5rem;
-            color: var(--text-secondary);
-        }
-
-        .tech-icon-item span {
-            font-size: 0.6875rem;
-            font-weight: 500;
-            color: var(--text-muted);
-            white-space: nowrap;
-        }
-
-        /* ========================================
-           EXPERIENCE SECTION
-        ======================================== */
-        .experience {
-            background: var(--bg-card);
-            border-top: 1px solid var(--border-light);
-            border-bottom: 1px solid var(--border-light);
-        }
-
-        .timeline {
-            max-width: 800px;
-            margin: 0 auto;
-            position: relative;
-        }
-
-        .timeline::before {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: 2px;
-            background: linear-gradient(to bottom, var(--accent), var(--border));
-        }
-
-        .timeline-item {
-            position: relative;
-            padding-left: 3rem;
-            padding-bottom: 3rem;
-        }
-
-        .timeline-item:last-child {
-            padding-bottom: 0;
-        }
-
-        .timeline-dot {
-            position: absolute;
-            left: -5px;
-            top: 6px;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background: var(--accent);
-            border: 3px solid var(--bg-card);
-            box-shadow: 0 0 0 2px var(--accent);
-        }
-
-        .timeline-date {
-            font-size: 0.8125rem;
-            font-weight: 600;
-            color: var(--accent);
-            margin-bottom: 0.5rem;
-        }
-
-        .timeline-title {
-            font-size: 1.25rem;
-            font-weight: 600;
-            color: var(--text-primary);
-            margin-bottom: 0.25rem;
-        }
-
-        .timeline-company {
-            font-size: 0.9375rem;
-            color: var(--text-secondary);
-            margin-bottom: 1rem;
-            font-style: italic;
-        }
-
-        .timeline-description {
-            font-size: 0.9375rem;
-            color: var(--text-secondary);
-            line-height: 1.7;
-        }
-
-        .timeline-description ul {
-            list-style: none;
-            padding: 0;
-        }
-
-        .timeline-description li {
-            position: relative;
-            padding-left: 1.25rem;
-            margin-bottom: 0.5rem;
-        }
-
-        .timeline-description li::before {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 10px;
-            width: 5px;
-            height: 5px;
-            border-radius: 50%;
-            background: var(--accent);
-        }
-
-        .timeline-tech {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.375rem;
-            margin-top: 1rem;
-        }
-
-        .timeline-tech span {
-            padding: 0.25rem 0.625rem;
-            background: var(--accent-light);
-            color: var(--accent-dark);
-            border-radius: 4px;
-            font-size: 0.75rem;
-            font-weight: 500;
-        }
-
-        /* ========================================
-           PROJECTS SECTION
-        ======================================== */
-        .projects-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 2rem;
-        }
-
-        .project-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            overflow: hidden;
-            transition: all var(--transition);
-            display: flex;
-            flex-direction: column;
-        }
-
-        .project-card:hover {
-            border-color: var(--accent-light);
-            box-shadow: var(--shadow-lg);
-            transform: translateY(-6px);
-        }
-
-        .project-preview {
-            height: 220px;
-            background: linear-gradient(135deg, var(--bg-subtle), var(--bg-accent));
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .project-preview-icon {
-            font-size: 3rem;
-            color: var(--accent);
-            opacity: 0.3;
-            transition: all var(--transition);
-        }
-
-        .project-card:hover .project-preview-icon {
-            opacity: 0.6;
-            transform: scale(1.1);
-        }
-
-        .project-preview::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(135deg, transparent, rgba(37, 99, 235, 0.05));
-        }
-
-        .project-body {
-            padding: 1.75rem;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .project-year {
-            font-size: 0.75rem;
-            font-weight: 600;
-            color: var(--accent);
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            margin-bottom: 0.5rem;
-        }
-
-        .project-name {
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: var(--text-primary);
-            margin-bottom: 0.75rem;
-            letter-spacing: -0.01em;
-        }
-
-        .project-desc {
-            font-size: 0.9375rem;
-            color: var(--text-secondary);
-            line-height: 1.7;
-            margin-bottom: 1.25rem;
-            flex: 1;
-        }
-
-        .project-tech-tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.375rem;
-            margin-bottom: 1.5rem;
-        }
-
-        .project-tech-tags span {
-            padding: 0.25rem 0.625rem;
-            background: var(--bg-subtle);
-            border: 1px solid var(--border-light);
-            color: var(--text-secondary);
-            border-radius: 4px;
-            font-size: 0.75rem;
-            font-weight: 500;
-        }
-
-        .project-links {
-            display: flex;
-            gap: 0.75rem;
-        }
-
-        .project-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.375rem;
-            font-size: 0.8125rem;
-            font-weight: 500;
-            color: var(--accent);
-            transition: all var(--transition);
-        }
-
-        .project-link:hover {
-            color: var(--accent-dark);
-            gap: 0.5rem;
-        }
-
-        /* ========================================
-           EDUCATION SECTION
-        ======================================== */
-        .education {
-            background: var(--bg-card);
-            border-top: 1px solid var(--border-light);
-            border-bottom: 1px solid var(--border-light);
-        }
-
-        .education-cards {
-            max-width: 800px;
-            margin: 0 auto;
-            display: flex;
-            flex-direction: column;
-            gap: 1.5rem;
-        }
-
-        .education-card {
-            background: var(--bg);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: 2rem;
-            display: flex;
-            gap: 1.5rem;
-            align-items: flex-start;
-            transition: all var(--transition);
-        }
-
-        .education-card:hover {
-            border-color: var(--accent-light);
-            box-shadow: var(--shadow-md);
-            transform: translateX(4px);
-        }
-
-        .education-icon {
-            width: 56px;
-            height: 56px;
-            border-radius: var(--radius-md);
-            background: var(--accent-light);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--accent);
-            font-size: 1.5rem;
-            flex-shrink: 0;
-        }
-
-        .education-info h3 {
-            font-size: 1.125rem;
-            font-weight: 600;
-            color: var(--text-primary);
-            margin-bottom: 0.25rem;
-        }
-
-        .education-info .degree {
-            font-size: 0.9375rem;
-            color: var(--text-secondary);
-            margin-bottom: 0.5rem;
-        }
-
-        .education-info .year {
-            font-size: 0.8125rem;
-            font-weight: 600;
-            color: var(--accent);
-        }
-
-        /* Certifications */
-        .certifications {
-            max-width: 800px;
-            margin: 3rem auto 0;
-        }
-
-        .cert-title {
-            font-family: var(--font-display);
-            font-size: 1.5rem;
-            font-weight: 600;
-            text-align: center;
-            margin-bottom: 1.5rem;
-            color: var(--text-primary);
-        }
-
-        .cert-list {
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-        }
-
-        .cert-item {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            padding: 1rem 1.5rem;
-            background: var(--bg);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            transition: all var(--transition);
-        }
-
-        .cert-item:hover {
-            border-color: var(--accent-light);
-            transform: translateX(4px);
-        }
-
-        .cert-item i {
-            color: var(--accent);
-            font-size: 1.25rem;
-            flex-shrink: 0;
-        }
-
-        .cert-item .cert-name {
-            font-size: 0.9375rem;
-            font-weight: 500;
-            color: var(--text-primary);
-            flex: 1;
-        }
-
-        .cert-item .cert-date {
-            font-size: 0.8125rem;
-            color: var(--text-muted);
-            font-weight: 500;
-            flex-shrink: 0;
-        }
-
-        /* ========================================
-           ACHIEVEMENTS SECTION
-        ======================================== */
-        .achievements-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 1.5rem;
-            max-width: 900px;
-            margin: 0 auto;
-        }
-
-        .achievement-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: 1.75rem;
-            display: flex;
-            gap: 1rem;
-            align-items: flex-start;
-            transition: all var(--transition);
-        }
-
-        .achievement-card:hover {
-            border-color: var(--accent-light);
-            box-shadow: var(--shadow-md);
-            transform: translateY(-3px);
-        }
-
-        .achievement-icon {
-            width: 44px;
-            height: 44px;
-            border-radius: var(--radius-sm);
-            background: var(--accent-light);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--accent);
-            font-size: 1.125rem;
-            flex-shrink: 0;
-        }
-
-        .achievement-text {
-            font-size: 0.9375rem;
-            color: var(--text-secondary);
-            line-height: 1.6;
-        }
-
-        /* ========================================
-           CONTACT SECTION
-        ======================================== */
-        .contact {
-            background: var(--bg-card);
-            border-top: 1px solid var(--border-light);
-        }
-
-        .contact-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 4rem;
-            align-items: start;
-        }
-
-        .contact-info h3 {
-            font-family: var(--font-display);
-            font-size: 2rem;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            margin-bottom: 1rem;
-        }
-
-        .contact-info p {
-            font-size: 1rem;
-            color: var(--text-secondary);
-            margin-bottom: 2rem;
-            line-height: 1.7;
-        }
-
-        .contact-links {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-
-        .contact-link-item {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            padding: 1rem 1.5rem;
-            background: var(--bg);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            transition: all var(--transition);
-        }
-
-        .contact-link-item:hover {
-            border-color: var(--accent);
-            background: var(--accent-light);
-            transform: translateX(4px);
-        }
-
-        .contact-link-item i {
-            font-size: 1.25rem;
-            color: var(--accent);
-            width: 20px;
-            text-align: center;
-        }
-
-        .contact-link-item span {
-            font-size: 0.9375rem;
-            font-weight: 500;
-            color: var(--text-primary);
-        }
-
-        .contact-form-wrap {
-            background: var(--bg);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: 2.5rem;
-        }
-
-        .contact-form-wrap h4 {
-            font-size: 1.25rem;
-            font-weight: 600;
-            margin-bottom: 1.5rem;
-            color: var(--text-primary);
-        }
-
-        .form-group {
-            margin-bottom: 1.25rem;
-        }
-
-        .form-group label {
-            display: block;
-            font-size: 0.8125rem;
-            font-weight: 500;
-            color: var(--text-secondary);
-            margin-bottom: 0.375rem;
-        }
-
-        .form-group input,
-        .form-group textarea {
-            width: 100%;
-            padding: 0.75rem 1rem;
-            border: 1px solid var(--border);
-            border-radius: var(--radius-sm);
-            font-family: var(--font-body);
-            font-size: 0.9375rem;
-            background: var(--bg-card);
-            color: var(--text-primary);
-            transition: all var(--transition);
-        }
-
-        .form-group input:focus,
-        .form-group textarea:focus {
-            outline: none;
-            border-color: var(--accent);
-            box-shadow: 0 0 0 3px var(--accent-light);
-        }
-
-        .form-group textarea {
-            resize: vertical;
-            min-height: 120px;
-        }
-
-        .form-submit {
-            width: 100%;
-            padding: 0.875rem;
-            background: var(--text-primary);
-            color: white;
-            border: none;
-            border-radius: var(--radius-sm);
-            font-family: var(--font-body);
-            font-size: 0.9375rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all var(--transition);
-        }
-
-        .form-submit:hover {
-            background: var(--accent);
-            transform: translateY(-2px);
-        }
-
-        /* ========================================
-           FOOTER
-        ======================================== */
-        .footer {
-            padding: 3rem 2rem;
-            border-top: 1px solid var(--border);
-            background: var(--bg);
-        }
-
-        .footer-inner {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .footer-text {
-            font-size: 0.875rem;
-            color: var(--text-muted);
-        }
-
-        .footer-socials {
-            display: flex;
-            gap: 1rem;
-        }
-
-        .footer-social {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            border: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--text-secondary);
-            font-size: 1rem;
-            transition: all var(--transition);
-        }
-
-        .footer-social:hover {
-            background: var(--accent);
-            color: white;
-            border-color: var(--accent);
-            transform: translateY(-2px);
-        }
-
-        /* ========================================
-           SCROLL-TO-TOP
-        ======================================== */
-        .scroll-top {
-            position: fixed;
-            bottom: 2rem;
-            right: 2rem;
-            z-index: 900;
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            background: var(--text-primary);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border: none;
-            cursor: pointer;
-            opacity: 0;
-            transform: translateY(20px);
-            transition: all var(--transition);
-            box-shadow: var(--shadow-lg);
-        }
-
-        .scroll-top.visible {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .scroll-top:hover {
-            background: var(--accent);
-            transform: translateY(-3px);
-        }
-
-        /* ========================================
-           RESPONSIVE
-        ======================================== */
-        @media (max-width: 1024px) {
-            .hero-inner {
-                grid-template-columns: 1fr;
-                text-align: center;
-            }
-            .hero-content {
-                max-width: 100%;
-            }
-            .hero-actions {
-                justify-content: center;
-            }
-            .hero-stats {
-                justify-content: center;
-            }
-            .hero-visual {
-                order: -1;
-            }
-            .hero-avatar-wrap {
-                width: 280px;
-                height: 280px;
-            }
-            .hero-avatar-inner {
-                width: 250px;
-                height: 250px;
-            }
-            .floating-badge:nth-child(2) {
-                right: 10%;
-            }
-            .floating-badge:nth-child(3) {
-                left: 10%;
-            }
-            .floating-badge:nth-child(4) {
-                left: 15%;
-            }
-            .about-grid {
-                grid-template-columns: 1fr;
-                gap: 2rem;
-            }
-            .skills-categories {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            .projects-grid {
-                grid-template-columns: 1fr;
-            }
-            .contact-grid {
-                grid-template-columns: 1fr;
-                gap: 2rem;
-            }
-        }
-
-        @media (max-width: 768px) {
-            .nav-links {
-                display: none;
-                position: fixed;
-                top: 72px;
-                left: 0;
-                right: 0;
-                background: var(--bg-card);
-                border-bottom: 1px solid var(--border);
-                padding: 1.5rem 2rem;
-                flex-direction: column;
-                gap: 1rem;
-                box-shadow: var(--shadow-lg);
-            }
-            .nav-links.open {
-                display: flex;
-            }
-            .mobile-toggle {
-                display: block;
-            }
-            .mobile-toggle.active span:nth-child(1) {
-                transform: rotate(45deg) translate(6px, 6px);
-            }
-            .mobile-toggle.active span:nth-child(2) {
-                opacity: 0;
-            }
-            .mobile-toggle.active span:nth-child(3) {
-                transform: rotate(-45deg) translate(6px, -6px);
-            }
-            .hero {
-                padding: 7rem 1.5rem 3rem;
-            }
-            .hero-avatar-wrap {
-                width: 220px;
-                height: 220px;
-            }
-            .hero-avatar-inner {
-                width: 195px;
-                height: 195px;
-            }
-            .floating-badge {
-                display: none;
-            }
-            .hero-stats {
-                gap: 2rem;
-            }
-            .section {
-                padding: 4rem 1.5rem;
-            }
-            .skills-categories {
-                grid-template-columns: 1fr;
-            }
-            .about-details {
-                grid-template-columns: 1fr;
-            }
-            .achievements-grid {
-                grid-template-columns: 1fr;
-            }
-            .footer-inner {
-                flex-direction: column;
-                gap: 1rem;
-                text-align: center;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .hero-name {
-                font-size: 2.25rem;
-            }
-            .hero-actions {
-                flex-direction: column;
-                width: 100%;
-            }
-            .btn-primary, .btn-secondary {
-                width: 100%;
-                justify-content: center;
-            }
-            .hero-stats {
-                flex-direction: column;
-                gap: 1rem;
-                align-items: center;
-            }
-            .stat-item {
-                text-align: center;
-            }
-            .education-card {
-                flex-direction: column;
-                text-align: center;
-            }
-            .education-icon {
-                align-self: center;
-            }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <title>Abir Shaikh — Java Full Stack Developer</title>
+  <meta name="description" content="Abir Shaikh is a Java full stack developer in Kolkata, building Spring Boot backends and React interfaces. Projects include Vayu, Tortilla Cloud, Finance Backend and WringsCity.">
+  <meta name="author" content="Abir Shaikh">
+  <link rel="canonical" href="https://chichiveh.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Abir Shaikh">
+  <meta property="og:title" content="Abir Shaikh — Java Full Stack Developer">
+  <meta property="og:description" content="Spring Boot backends that hold up, and interfaces that feel effortless. Based in Kolkata, India.">
+  <meta property="og:url" content="https://chichiveh.vercel.app/">
+  <meta property="og:image" content="https://chichiveh.vercel.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Abir Shaikh, Java Full Stack Developer, beside a large ASCII letter A.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@Abir_Shaikh_">
+  <meta name="twitter:title" content="Abir Shaikh — Java Full Stack Developer">
+  <meta name="twitter:description" content="Spring Boot backends that hold up, and interfaces that feel effortless. Based in Kolkata, India.">
+  <meta name="twitter:image" content="https://chichiveh.vercel.app/og-image.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css?v=20261228">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://chichiveh.vercel.app/#person","name":"Abir Shaikh","jobTitle":"Java Full Stack Developer","url":"https://chichiveh.vercel.app/","email":"mailto:shaikhabir044@gmail.com","address":{"@type":"PostalAddress","addressLocality":"Kolkata","addressRegion":"West Bengal","addressCountry":"IN"},"alumniOf":{"@type":"CollegeOrUniversity","name":"Swami Vivekananda University"},"knowsAbout":["Java","Spring Boot","React","PostgreSQL","REST APIs","Tailwind CSS","Go","Gin","Thymeleaf","RabbitMQ"],"sameAs":["https://github.com/Abir-Shaikh","https://www.linkedin.com/in/abir-shaikh-10ab29321/","https://twitter.com/Abir_Shaikh_"]},{"@type":"WebSite","@id":"https://chichiveh.vercel.app/#website","url":"https://chichiveh.vercel.app/","name":"Abir Shaikh","description":"Portfolio of Abir Shaikh, Java Full Stack Developer.","publisher":{"@id":"https://chichiveh.vercel.app/#person"}}]}
+  </script>
+  <script>document.documentElement.classList.remove('no-js');document.documentElement.classList.add('js','is-loading');setTimeout(function(){document.documentElement.classList.remove('is-loading')},6000);</script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-    <!-- ============ NAVIGATION ============ -->
-    <nav class="navbar" id="navbar">
-        <div class="navbar-inner">
-            <a href="#hero" class="logo">A<span>.</span>S</a>
-            <ul class="nav-links" id="navLinks">
-                <li><a href="#about" onclick="closeMenu()">About</a></li>
-                <li><a href="#skills" onclick="closeMenu()">Skills</a></li>
-                <li><a href="#experience" onclick="closeMenu()">Experience</a></li>
-                <li><a href="#projects" onclick="closeMenu()">Projects</a></li>
-                <li><a href="#education" onclick="closeMenu()">Education</a></li>
-                <li><a href="#contact" class="nav-cta" onclick="closeMenu()">Contact</a></li>
-            </ul>
-            <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle menu">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
-        </div>
-    </nav>
+  <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="i-mark" viewBox="0 0 60 72">
+      <path fill="currentColor" fill-rule="evenodd" d="M2.5 67 L22 3 H38 L57.5 67 H47 L42.5 54 H17.5 L13 67 Z M19.5 48.5 H40.5 L31.75 29 H28.25 Z"/>
+    </symbol>
+    <symbol id="i-arrow" viewBox="5 5 14 14">
+      <path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M9 6.65032C9 6.65032 15.9383 6.10759 16.9154 7.08463C17.8924 8.06167 17.3496 15 17.3496 15M16.5 7.5L6.5 17.5"/>
+    </symbol>
+  </svg>
 
-    <!-- ============ HERO ============ -->
-    <section class="hero" id="hero">
-        <div class="hero-bg-pattern"></div>
-        <div class="hero-grid-dots"></div>
-        <div class="hero-inner">
-            <div class="hero-content">
-                <div class="hero-badge">
-                    <span class="dot"></span>
-                    Available for opportunities
-                </div>
-                <h1 class="hero-name">
-                    Abir<br><span class="accent">Shaikh</span>
-                </h1>
-                <p class="hero-title">Java Full Stack Developer</p>
-                <p class="hero-tagline">"Trust the process"</p>
-                <p class="hero-description">
-                    Passionate about building production-grade backends with Java & Spring Boot, and crafting responsive frontends with modern web technologies. Based in Kolkata, India.
-                </p>
-                <div class="hero-actions">
-                    <a href="#contact" class="btn-primary">
-                        <i class="fas fa-envelope"></i> Get in Touch
-                    </a>
-                    <a href="#projects" class="btn-secondary">
-                        <i class="fas fa-briefcase"></i> View Projects
-                    </a>
-                </div>
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader__box">
+      <svg class="loader__mark" viewBox="0 0 60 72" aria-hidden="true">
+        <path pathLength="1" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="miter" d="M2.5 67 L22 3 H38 L57.5 67 H47 L42.5 54 H17.5 L13 67 Z M19.5 48.5 H40.5 L31.75 29 H28.25 Z"/>
+      </svg>
+      <p class="loader__word mono">Abir Shaikh</p>
+    </div>
+    <p class="loader__count mono" id="loader-count">01 / 09</p>
+  </div>
 
-            </div>
-            <div class="hero-visual">
-                <div class="hero-avatar-wrap">
-                    <div class="hero-avatar-inner">
-                        <img src="https://avatars.githubusercontent.com/u/174934198?v=4" alt="Abir Shaikh">
-                    </div>
-                    <div class="floating-badge">
-                        <i class="fab fa-java"></i> Java
-                    </div>
-                    <div class="floating-badge">
-                        <i class="fas fa-leaf"></i> Spring Boot
-                    </div>
-                    <div class="floating-badge">
-                        <i class="fab fa-react"></i> React
-                    </div>
-                </div>
-            </div>
-        </div>
+  <canvas class="field" id="field" aria-hidden="true"></canvas>
+
+  <main class="stage" id="main" tabindex="-1">
+    <!-- 01 · Cover -->
+    <section class="pane pane--cover is-active" id="cover" data-index="0" data-view="cover" aria-labelledby="cover-title">
+      <div class="art art--cover" data-art="monogram" data-variant="cover" aria-hidden="true">
+        <canvas></canvas>
+        <span class="tag tag--pin" data-pin="a-left" style="--d:0">Abir Shaikh</span>
+        <span class="tag tag--pin" data-pin="a-right" style="--d:1">Java Full Stack Developer</span>
+      </div>
+      <div class="cover-copy">
+        <p class="eyebrow mono rise" style="--i:0">Portfolio · 2026</p>
+        <h1 class="cover-say splitText" id="cover-title">I build backends that hold up, and interfaces that feel effortless.</h1>
+        <p class="cover-sub rise" style="--i:2">Abir Shaikh — Spring Boot on the server, React on the desk. Trust the process.</p>
+      </div>
+      <p class="cover-foot mono rise" style="--i:4">Kolkata, India · Open to opportunities</p>
     </section>
 
-    <!-- ============ ABOUT ============ -->
-    <section class="section about" id="about">
-        <div class="section-inner">
-            <div class="section-header reveal">
-                <div class="section-label">About Me</div>
-                <h2 class="section-title">The Developer Behind the Code</h2>
-            </div>
-            <div class="about-grid">
-                <div class="about-image-wrap reveal">
-                    <div class="about-image">
-                        <div class="code-block">
-                            <span class="annotation">@RestController</span><br>
-                            <span class="keyword">public class</span> <span class="type">AbirShaikh</span> {<br>
-                            <br>
-                            &nbsp;&nbsp;<span class="comment">// Who am I?</span><br>
-                            &nbsp;&nbsp;<span class="keyword">private</span> String name = <span class="string">"Abir Shaikh"</span>;<br>
-                            &nbsp;&nbsp;<span class="keyword">private</span> String role = <span class="string">"Java Full Stack Dev"</span>;<br>
-                            &nbsp;&nbsp;<span class="keyword">private</span> String location = <span class="string">"Kolkata, India"</span>;<br>
-                            <br>
-                            &nbsp;&nbsp;<span class="annotation">@GetMapping</span>(<span class="string">"/about"</span>)<br>
-                            &nbsp;&nbsp;<span class="keyword">public</span> String <span class="method">getAbout</span>() {<br>
-                            &nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">return</span> <span class="string">"Trust the process"</span>;<br>
-                            &nbsp;&nbsp;}<br>
-                            }
-                        </div>
-                    </div>
-                    <div class="about-decorative"></div>
-                </div>
-                <div class="about-content reveal reveal-delay-2">
-                    <h3>Building the future, one line at a time.</h3>
-                    <p>
-                        I'm a passionate Full-Stack Developer with a strong focus on Java and the Spring Boot ecosystem. I build production-grade RESTful backends with role-based access control, Spring Security, and clean layered architecture.
-                    </p>
-                    <p>
-                        On the frontend, I create responsive, pixel-perfect applications using HTML5, CSS3, Bootstrap 5, and JavaScript — with live deployments on Vercel. I'm actively expanding my skills in Spring MVC, Spring Data JPA, and backend engineering patterns through real-world projects.
-                    </p>
-                    <p>
-                        With a strong foundation in data structures, algorithms, and open-source contribution, I'm always seeking to contribute to innovative, user-centric products.
-                    </p>
-                    <div class="about-details">
-                        <div class="about-detail">
-                            <div class="about-detail-icon"><i class="fas fa-map-marker-alt"></i></div>
-                            <div class="about-detail-text">
-                                <span class="about-detail-label">Location</span>
-                                <span class="about-detail-value">Kolkata, India</span>
-                            </div>
-                        </div>
-                        <div class="about-detail">
-                            <div class="about-detail-icon"><i class="fas fa-graduation-cap"></i></div>
-                            <div class="about-detail-text">
-                                <span class="about-detail-label">Education</span>
-                                <span class="about-detail-value">B.Tech in CSE</span>
-                            </div>
-                        </div>
-                        <div class="about-detail">
-                            <div class="about-detail-icon"><i class="fas fa-language"></i></div>
-                            <div class="about-detail-text">
-                                <span class="about-detail-label">Languages</span>
-                                <span class="about-detail-value">EN, BN, HI, JP</span>
-                            </div>
-                        </div>
-                        <div class="about-detail">
-                            <div class="about-detail-icon"><i class="fas fa-heart"></i></div>
-                            <div class="about-detail-text">
-                                <span class="about-detail-label">Interests</span>
-                                <span class="about-detail-value">Web3, Cloud, OSS</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <!-- 02 · About -->
+    <section class="pane" id="about" data-index="1" data-view="about" aria-labelledby="about-title">
+      <div class="art" data-art="globe" aria-hidden="true">
+        <canvas></canvas>
+        <span class="pin pin--live" data-pin="kolkata" style="--d:1">Kolkata, IN</span>
+      </div>
+      <div class="copy">
+        <p class="label mono rise" style="--i:0">About</p>
+        <h2 class="lead splitText rise" id="about-title" style="--i:1">I'm Abir Shaikh, a Java full stack developer in Kolkata.</h2>
+        <p class="body rise" style="--i:2">I build production-grade REST APIs with Spring Boot — role-based access, clean layers and tests — then pair them with responsive React frontends.</p>
+        <p class="body rise" style="--i:3">A B.Tech CSE student at Swami Vivekananda University, I'm active in open source and serious about data structures, algorithms and the craft of shipping.</p>
+        <ul class="facts rise" style="--i:4">
+          <li class="fact"><span class="what">Based in</span><span class="leader"></span><span class="value">Kolkata, India</span></li>
+          <li class="fact"><span class="what">Education</span><span class="leader"></span><span class="value">B.Tech CSE · 2024–present</span></li>
+          <li class="fact"><span class="what">Motto</span><span class="leader"></span><span class="value">Trust the process</span></li>
+        </ul>
+      </div>
     </section>
 
-    <!-- ============ TECH MARQUEE ============ -->
-    <section class="tech-marquee-section">
-        <div class="marquee-label">Technologies I Work With</div>
-        <div class="marquee-wrapper">
-            <div class="marquee-track" id="marqueeTrack">
-                <div class="tech-icon-item"><i class="devicon-java-plain colored"></i><span>Java</span></div>
-                <div class="tech-icon-item"><i class="devicon-spring-plain colored"></i><span>Spring Boot</span></div>
-                <div class="tech-icon-item"><i class="devicon-javascript-plain colored"></i><span>JavaScript</span></div>
-                <div class="tech-icon-item"><i class="devicon-react-original colored"></i><span>React</span></div>
-                <div class="tech-icon-item"><i class="devicon-html5-plain colored"></i><span>HTML5</span></div>
-                <div class="tech-icon-item"><i class="devicon-css3-plain colored"></i><span>CSS3</span></div>
-                <div class="tech-icon-item"><i class="devicon-python-plain colored"></i><span>Python</span></div>
-                <div class="tech-icon-item"><i class="devicon-c-plain colored"></i><span>C</span></div>
-                <div class="tech-icon-item"><i class="devicon-postgresql-plain colored"></i><span>PostgreSQL</span></div>
-                <div class="tech-icon-item"><i class="devicon-mysql-plain colored"></i><span>MySQL</span></div>
-                <div class="tech-icon-item"><i class="devicon-git-plain colored"></i><span>Git</span></div>
-                <div class="tech-icon-item"><i class="devicon-github-original"></i><span>GitHub</span></div>
-                <div class="tech-icon-item"><i class="devicon-bootstrap-plain colored"></i><span>Bootstrap</span></div>
-                <div class="tech-icon-item"><i class="devicon-maven-plain colored"></i><span>Maven</span></div>
-                <div class="tech-icon-item"><i class="devicon-intellij-plain colored"></i><span>IntelliJ IDEA</span></div>
-                <div class="tech-icon-item"><i class="devicon-vscode-plain colored"></i><span>VS Code</span></div>
-                <div class="tech-icon-item"><i class="devicon-bash-plain"></i><span>Bash</span></div>
-                <div class="tech-icon-item"><i class="devicon-tailwindcss-original colored"></i><span>Tailwind</span></div>
-                <!-- Duplicate for seamless loop -->
-                <div class="tech-icon-item"><i class="devicon-java-plain colored"></i><span>Java</span></div>
-                <div class="tech-icon-item"><i class="devicon-spring-plain colored"></i><span>Spring Boot</span></div>
-                <div class="tech-icon-item"><i class="devicon-javascript-plain colored"></i><span>JavaScript</span></div>
-                <div class="tech-icon-item"><i class="devicon-react-original colored"></i><span>React</span></div>
-                <div class="tech-icon-item"><i class="devicon-html5-plain colored"></i><span>HTML5</span></div>
-                <div class="tech-icon-item"><i class="devicon-css3-plain colored"></i><span>CSS3</span></div>
-                <div class="tech-icon-item"><i class="devicon-python-plain colored"></i><span>Python</span></div>
-                <div class="tech-icon-item"><i class="devicon-c-plain colored"></i><span>C</span></div>
-                <div class="tech-icon-item"><i class="devicon-postgresql-plain colored"></i><span>PostgreSQL</span></div>
-                <div class="tech-icon-item"><i class="devicon-mysql-plain colored"></i><span>MySQL</span></div>
-                <div class="tech-icon-item"><i class="devicon-git-plain colored"></i><span>Git</span></div>
-                <div class="tech-icon-item"><i class="devicon-github-original"></i><span>GitHub</span></div>
-                <div class="tech-icon-item"><i class="devicon-bootstrap-plain colored"></i><span>Bootstrap</span></div>
-                <div class="tech-icon-item"><i class="devicon-maven-plain colored"></i><span>Maven</span></div>
-                <div class="tech-icon-item"><i class="devicon-intellij-plain colored"></i><span>IntelliJ IDEA</span></div>
-                <div class="tech-icon-item"><i class="devicon-vscode-plain colored"></i><span>VS Code</span></div>
-                <div class="tech-icon-item"><i class="devicon-bash-plain"></i><span>Bash</span></div>
-                <div class="tech-icon-item"><i class="devicon-tailwindcss-original colored"></i><span>Tailwind</span></div>
-            </div>
+    <!-- 03 · Vayu -->
+    <section class="pane" id="vayu" data-index="2" data-view="project" aria-labelledby="vayu-title">
+      <div class="art" data-art="leaf" aria-hidden="true">
+        <canvas></canvas>
+        <span class="pin pin--live" data-pin="leaf-top" style="--d:1">kg CO₂e tracked</span>
+        <span class="pin pin--live pin--small" data-pin="leaf-low" style="--d:2">4 categories</span>
+      </div>
+      <div class="copy">
+        <p class="label mono rise" style="--i:0">Sustainability platform · New</p>
+        <h2 class="lead splitText rise" id="vayu-title" style="--i:1">Vayu turns everyday activity into a measurable carbon footprint.</h2>
+        <p class="body rise" style="--i:2">Log travel, food, energy and waste, and the server turns each entry into kg CO₂e using deterministic emission factors. An admin workspace keeps factors and audit logs in check.</p>
+        <p class="body rise" style="--i:3">Spring Boot and PostgreSQL behind a JWT-secured REST API; a React + Vite PWA up front, wired for offline logging.</p>
+        <div class="meta rise" style="--i:4">
+          <div class="stat">
+            <span class="stat__num" data-count="4">4</span>
+            <span class="stat__label mono">Activity categories</span>
+          </div>
+          <div class="actions">
+            <span class="action-wrap">
+              <a class="btn btn--solid" href="mailto:shaikhabir044@gmail.com?subject=Vayu%20walkthrough">
+                <span>Ask for a walkthrough</span>
+                <span class="btn__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg><svg><use href="#i-arrow"/></svg></span>
+              </a>
+              <span class="note" aria-hidden="true">
+                <svg class="note__arrow" viewBox="0 0 64 40"><path pathLength="1" d="M66 46 C55.5 47.5 44.5 45 35 39.5 C25 34 17 24 9 9 M9.2 18.5 L9 9 L15.6 13.6"/></svg>
+                <span class="note__text">JWT roles + admin audit log</span>
+              </span>
+            </span>
+          </div>
         </div>
+      </div>
     </section>
 
-    <!-- ============ SKILLS ============ -->
-    <section class="section" id="skills">
-        <div class="section-inner">
-            <div class="section-header reveal">
-                <div class="section-label">Skills & Expertise</div>
-                <h2 class="section-title">What I Bring to the Table</h2>
-                <p class="section-subtitle">My technical toolkit spanning backend engineering, frontend development, databases, and DevOps.</p>
-            </div>
-            <div class="skills-categories">
-                <div class="skill-category reveal">
-                    <div class="skill-category-header">
-                        <div class="skill-category-icon"><i class="fas fa-code"></i></div>
-                        <h3 class="skill-category-title">Programming Languages</h3>
-                    </div>
-                    <div class="skill-tags">
-                        <span class="skill-tag"><i class="devicon-java-plain colored"></i> Java</span>
-                        <span class="skill-tag"><i class="devicon-javascript-plain colored"></i> JavaScript (ES6+)</span>
-                        <span class="skill-tag"><i class="devicon-python-plain colored"></i> Python</span>
-                        <span class="skill-tag"><i class="devicon-c-plain colored"></i> C</span>
-                        <span class="skill-tag"><i class="devicon-html5-plain colored"></i> HTML5</span>
-                        <span class="skill-tag"><i class="devicon-css3-plain colored"></i> CSS3</span>
-                        <span class="skill-tag"><i class="devicon-mysql-plain colored"></i> SQL</span>
-                        <span class="skill-tag"><i class="fas fa-terminal"></i> Bash</span>
-                    </div>
-                </div>
-                <div class="skill-category reveal reveal-delay-1">
-                    <div class="skill-category-header">
-                        <div class="skill-category-icon"><i class="fas fa-palette"></i></div>
-                        <h3 class="skill-category-title">Frontend Technologies</h3>
-                    </div>
-                    <div class="skill-tags">
-                        <span class="skill-tag"><i class="devicon-react-original colored"></i> React</span>
-                        <span class="skill-tag"><i class="devicon-tailwindcss-original colored"></i> TailwindCSS</span>
-                        <span class="skill-tag"><i class="devicon-bootstrap-plain colored"></i> Bootstrap 5</span>
-                        <span class="skill-tag"><i class="fas fa-mobile-alt"></i> Responsive Design</span>
-                        <span class="skill-tag"><i class="fas fa-cube"></i> DOM Manipulation</span>
-                        <span class="skill-tag"><i class="fas fa-paint-brush"></i> Styled Components</span>
-                    </div>
-                </div>
-                <div class="skill-category reveal reveal-delay-2">
-                    <div class="skill-category-header">
-                        <div class="skill-category-icon"><i class="fas fa-server"></i></div>
-                        <h3 class="skill-category-title">Backend Technologies</h3>
-                    </div>
-                    <div class="skill-tags">
-                        <span class="skill-tag"><i class="devicon-spring-plain colored"></i> Spring</span>
-                        <span class="skill-tag"><i class="fas fa-leaf"></i> Spring Boot</span>
-                        <span class="skill-tag"><i class="fas fa-sitemap"></i> Spring MVC</span>
-                        <span class="skill-tag"><i class="fas fa-shield-alt"></i> Spring Security</span>
-                        <span class="skill-tag"><i class="fas fa-exchange-alt"></i> RESTful APIs</span>
-                        <span class="skill-tag"><i class="fas fa-file-code"></i> Thymeleaf</span>
-                        <span class="skill-tag"><i class="fas fa-gem"></i> Lombok</span>
-                    </div>
-                </div>
-                <div class="skill-category reveal">
-                    <div class="skill-category-header">
-                        <div class="skill-category-icon"><i class="fas fa-database"></i></div>
-                        <h3 class="skill-category-title">Database Systems</h3>
-                    </div>
-                    <div class="skill-tags">
-                        <span class="skill-tag"><i class="devicon-postgresql-plain colored"></i> PostgreSQL</span>
-                        <span class="skill-tag"><i class="devicon-mysql-plain colored"></i> MySQL</span>
-                        <span class="skill-tag"><i class="fas fa-memory"></i> H2 (In-Memory)</span>
-                        <span class="skill-tag"><i class="fas fa-drafting-compass"></i> Database Design</span>
-                        <span class="skill-tag"><i class="fas fa-tachometer-alt"></i> Query Optimization</span>
-                    </div>
-                </div>
-                <div class="skill-category reveal reveal-delay-1">
-                    <div class="skill-category-header">
-                        <div class="skill-category-icon"><i class="fas fa-tools"></i></div>
-                        <h3 class="skill-category-title">Development Tools</h3>
-                    </div>
-                    <div class="skill-tags">
-                        <span class="skill-tag"><i class="devicon-git-plain colored"></i> Git</span>
-                        <span class="skill-tag"><i class="devicon-github-original"></i> GitHub</span>
-                        <span class="skill-tag"><i class="fas fa-code-branch"></i> GitHub Actions</span>
-                        <span class="skill-tag"><i class="devicon-maven-plain colored"></i> Maven</span>
-                        <span class="skill-tag"><i class="devicon-vscode-plain colored"></i> VS Code</span>
-                        <span class="skill-tag"><i class="devicon-intellij-plain colored"></i> IntelliJ IDEA</span>
-                    </div>
-                </div>
-                <div class="skill-category reveal reveal-delay-2">
-                    <div class="skill-category-header">
-                        <div class="skill-category-icon"><i class="fas fa-cloud"></i></div>
-                        <h3 class="skill-category-title">Cloud & Deployment</h3>
-                    </div>
-                    <div class="skill-tags">
-                        <span class="skill-tag"><i class="fas fa-triangle-exclamation"></i> Vercel</span>
-                        <span class="skill-tag"><i class="fas fa-globe"></i> Netlify</span>
-                        <span class="skill-tag"><i class="fas fa-image"></i> Render</span>
-                        <span class="skill-tag"><i class="fas fa-infinity"></i> CI/CD Pipelines</span>
-                        <span class="skill-tag"><i class="fas fa-brain"></i> Agile Methods</span>
-                    </div>
-                </div>
-            </div>
+    <!-- 04 · Tortilla Cloud -->
+    <section class="pane" id="tortilla-cloud" data-index="3" data-view="project" aria-labelledby="tortilla-title">
+      <div class="art" data-art="taco" aria-hidden="true">
+        <canvas></canvas>
+        <span class="pin pin--live" data-pin="taco-queue" style="--d:1">RabbitMQ order queue</span>
+        <span class="pin pin--small" data-pin="taco-stack" style="--d:2">Java 21 · Spring Boot 3</span>
+      </div>
+      <div class="copy">
+        <p class="label mono rise" style="--i:0">Custom food ordering · Spring Boot 3</p>
+        <h2 class="lead splitText rise" id="tortilla-title" style="--i:1">Tortilla Cloud designs a custom tortilla, takes the order and keeps its history.</h2>
+        <p class="body rise" style="--i:2">A full-stack Spring Boot app: build a tortilla from ingredients, check out and follow every order behind a login. Thymeleaf pages for people, REST APIs for everything else.</p>
+        <p class="body rise" style="--i:3">Two Spring Security filter chains — form login for the web app, HTTP Basic for APIs — alongside JPA + H2 persistence, Bean Validation and an order flow that rides Spring Integration channels into a RabbitMQ listener.</p>
+        <div class="meta rise" style="--i:4">
+          <div class="stat">
+            <span class="stat__num" data-count="11">11</span>
+            <span class="stat__label mono">REST endpoints</span>
+          </div>
+          <div class="actions">
+            <span class="action-wrap">
+              <a class="btn btn--outline" href="https://github.com/Abir-Shaikh/Tortilla-Cloud" target="_blank" rel="noopener noreferrer">
+                <span>Code</span>
+                <span class="btn__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg><svg><use href="#i-arrow"/></svg></span>
+              </a>
+              <span class="note" aria-hidden="true">
+                <svg class="note__arrow" viewBox="0 0 64 40"><path pathLength="1" d="M66 46 C55.5 47.5 44.5 45 35 39.5 C25 34 17 24 9 9 M9.2 18.5 L9 9 L15.6 13.6"/></svg>
+                <span class="note__text">2 security filter chains</span>
+              </span>
+            </span>
+          </div>
         </div>
+      </div>
     </section>
 
-    <!-- ============ EXPERIENCE ============ -->
-    <section class="section experience" id="experience">
-        <div class="section-inner">
-            <div class="section-header reveal">
-                <div class="section-label">Experience</div>
-                <h2 class="section-title">My Journey So Far</h2>
-                <p class="section-subtitle">Active developer & contributor in the open source community since 2024.</p>
-            </div>
-            <div class="timeline">
-                <div class="timeline-item reveal">
-                    <div class="timeline-dot"></div>
-                    <div class="timeline-date">2024 – Present</div>
-                    <div class="timeline-title">Active Developer & Open Source Contributor</div>
-                    <div class="timeline-company">Technical Community & Open Source</div>
-                    <div class="timeline-description">
-                        <ul>
-                            <li>Actively learning Spring Boot framework including Spring MVC, Spring Data JPA, Spring Security, and Lombok for enterprise backend applications.</li>
-                            <li>Building RESTful APIs with Spring Boot following industry best practices — clean architecture, role-based access control, global exception handling, and input validation.</li>
-                            <li>Contributing to open-source projects on GitHub with focus on clean code, collaborative development, and well-documented repositories.</li>
-                            <li>Solved 50+ DSA problems focusing on arrays, strings, and fundamental algorithmic patterns.</li>
-                        </ul>
-                    </div>
-                    <div class="timeline-tech">
-                        <span>Java</span>
-                        <span>Spring Boot</span>
-                        <span>Spring Security</span>
-                        <span>REST APIs</span>
-                        <span>Git</span>
-                        <span>DSA</span>
-                    </div>
-                </div>
-            </div>
+    <!-- 05 · Finance Backend -->
+    <section class="pane" id="finance" data-index="4" data-view="project" aria-labelledby="finance-title">
+      <div class="art" data-art="ledger" aria-hidden="true">
+        <canvas></canvas>
+        <span class="pin pin--live" data-pin="ledger-roles" style="--d:1">3 access roles</span>
+      </div>
+      <div class="copy">
+        <p class="label mono rise" style="--i:0">Finance API · Spring Boot</p>
+        <h2 class="lead splitText rise" id="finance-title" style="--i:1">Finance Backend gives every financial record a role-aware home.</h2>
+        <p class="body rise" style="--i:2">A production-style REST API for managing records, users and dashboard analytics. VIEWER, ANALYST and ADMIN each get exactly the access they need — enforced with Spring Security.</p>
+        <p class="body rise" style="--i:3">Layered architecture, paginated listing, category filters, global exception handling, validation and Java Streams for the numbers that matter.</p>
+        <div class="meta rise" style="--i:4">
+          <div class="stat">
+            <span class="stat__num" data-count="3">3</span>
+            <span class="stat__label mono">Access roles</span>
+          </div>
+          <div class="actions">
+            <span class="action-wrap">
+              <a class="btn btn--outline" href="https://github.com/Abir-Shaikh/Finance-Backend" target="_blank" rel="noopener noreferrer">
+                <span>Code</span>
+                <span class="btn__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg><svg><use href="#i-arrow"/></svg></span>
+              </a>
+              <span class="note" aria-hidden="true">
+                <svg class="note__arrow" viewBox="0 0 64 40"><path pathLength="1" d="M66 46 C55.5 47.5 44.5 45 35 39.5 C25 34 17 24 9 9 M9.2 18.5 L9 9 L15.6 13.6"/></svg>
+                <span class="note__text">2 stars on GitHub</span>
+              </span>
+            </span>
+          </div>
         </div>
+      </div>
     </section>
 
-    <!-- ============ PROJECTS ============ -->
-    <section class="section" id="projects">
-        <div class="section-inner">
-            <div class="section-header reveal">
-                <div class="section-label">Projects</div>
-                <h2 class="section-title">Things I've Built</h2>
-                <p class="section-subtitle">A selection of projects that showcase my full-stack capabilities.</p>
-            </div>
-            <div class="projects-grid">
-                <!-- Project 1 -->
-                <div class="project-card reveal">
-                    <div class="project-preview">
-                        <i class="fas fa-chart-line project-preview-icon"></i>
-                    </div>
-                    <div class="project-body">
-                        <!-- <div class="project-year">2026</div> -->
-                        <h3 class="project-name">Finance Data Processing & Access Control Backend</h3>
-                        <p class="project-desc">
-                            RESTful backend API with Spring Boot for managing financial records. Features role-based access control (VIEWER/ANALYST/ADMIN), clean layered architecture, paginated listing, category filters, and dashboard analytics with Java Streams.
-                        </p>
-                        <div class="project-tech-tags">
-                            <span>Java</span>
-                            <span>Spring Boot</span>
-                            <span>Spring Security</span>
-                            <span>H2</span>
-                            <span>Lombok</span>
-                            <span>Maven</span>
-                        </div>
-                        <div class="project-links">
-                            <a href="https://github.com/Abir-Shaikh/Finance-Backend" target="_blank" class="project-link">
-                                <i class="fab fa-github"></i> Source Code <i class="fas fa-arrow-right"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-                <!-- Project 2 -->
-                <div class="project-card reveal reveal-delay-1">
-                    <div class="project-preview">
-                        <i class="fas fa-book-open project-preview-icon"></i>
-                    </div>
-                    <div class="project-body">
-                        <!-- <div class="project-year">2025</div> -->
-                        <h3 class="project-name">WringsCity — Online Manga Store</h3>
-                        <p class="project-desc">
-                            Fully responsive frontend e-commerce website for browsing manga collections. Features dynamic product cards, search functionality, detailed manga pages, smooth scrolling, and form validation. Deployed on Vercel with CI/CD.
-                        </p>
-                        <div class="project-tech-tags">
-                            <span>HTML5</span>
-                            <span>CSS3</span>
-                            <span>Bootstrap 5</span>
-                            <span>JavaScript</span>
-                            <span>Vercel</span>
-                        </div>
-                        <div class="project-links">
-                            <a href="https://wrings-city-mge8.vercel.app" target="_blank" class="project-link">
-                                <i class="fas fa-external-link-alt"></i> Live Demo <i class="fas fa-arrow-right"></i>
-                            </a>
-                            <a href="https://github.com/Abir-Shaikh/wringsCity" target="_blank" class="project-link">
-                                <i class="fab fa-github"></i> Code <i class="fas fa-arrow-right"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
+    <!-- 06 · WringsCity -->
+    <section class="pane" id="wrings-city" data-index="5" data-view="project" aria-labelledby="wrings-title">
+      <div class="art" data-art="books" aria-hidden="true">
+        <canvas></canvas>
+        <span class="pin pin--live" data-pin="books-top" style="--d:1">Live on Vercel</span>
+      </div>
+      <div class="copy">
+        <p class="label mono rise" style="--i:0">Manga storefront · Vanilla JS</p>
+        <h2 class="lead splitText rise" id="wrings-title" style="--i:1">WringsCity is a manga store that feels like browsing a real shelf.</h2>
+        <p class="body rise" style="--i:2">A fully responsive storefront with dynamic product cards, live search, detailed title pages, smooth scrolling and form validation — no framework, just careful HTML, CSS and JavaScript.</p>
+        <p class="body rise" style="--i:3">Deployed on Vercel with CI/CD, and tuned to feel quick on a phone as well as a desktop.</p>
+        <div class="meta rise" style="--i:4">
+          <div class="stat">
+            <span class="stat__num" data-count="6">6</span>
+            <span class="stat__label mono">Storefront features</span>
+          </div>
+          <div class="actions">
+            <span class="action-wrap">
+              <a class="btn btn--solid" href="https://wrings-city-mge8.vercel.app" target="_blank" rel="noopener noreferrer">
+                <span>Visit site</span>
+                <span class="btn__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg><svg><use href="#i-arrow"/></svg></span>
+              </a>
+              <a class="btn btn--outline" href="https://github.com/Abir-Shaikh/wringsCity" target="_blank" rel="noopener noreferrer">
+                <span>Code</span>
+                <span class="btn__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg><svg><use href="#i-arrow"/></svg></span>
+              </a>
+              <span class="note" aria-hidden="true">
+                <svg class="note__arrow" viewBox="0 0 64 40"><path pathLength="1" d="M66 46 C55.5 47.5 44.5 45 35 39.5 C25 34 17 24 9 9 M9.2 18.5 L9 9 L15.6 13.6"/></svg>
+                <span class="note__text">shipped with CI/CD</span>
+              </span>
+            </span>
+          </div>
         </div>
+      </div>
     </section>
 
-    <!-- ============ EDUCATION ============ -->
-    <section class="section education" id="education">
-        <div class="section-inner">
-            <div class="section-header reveal">
-                <div class="section-label">Education</div>
-                <h2 class="section-title">Academic Background</h2>
-            </div>
-            <div class="education-cards">
-                <div class="education-card reveal">
-                    <div class="education-icon"><i class="fas fa-university"></i></div>
-                    <div class="education-info">
-                        <h3>Swami Vivekananda University</h3>
-                        <p class="degree">Bachelor of Technology in Computer Science Engineering</p>
-                        <p class="year"><i class="fas fa-calendar-alt"></i> 2024 – Present &nbsp;|&nbsp; <i class="fas fa-map-marker-alt"></i> West Bengal, India</p>
-                    </div>
-                </div>
-            </div>
-
-
-        </div>
+    <!-- 07 · Toolbox -->
+    <section class="pane" id="toolbox" data-index="6" data-view="toolbox" aria-labelledby="toolbox-title">
+      <div class="art" data-art="gear" aria-hidden="true">
+        <canvas></canvas>
+        <span class="pin pin--live pin--tag" data-pin="gear-a" style="--d:1">Java</span>
+        <span class="pin pin--live pin--tag" data-pin="gear-b" style="--d:2">Spring Boot</span>
+        <span class="pin pin--live pin--tag pin--sm-hide" data-pin="gear-c" style="--d:3">React</span>
+        <span class="pin pin--live pin--tag pin--sm-hide" data-pin="gear-d" style="--d:4">PostgreSQL</span>
+        <span class="pin pin--live pin--tag pin--sm-hide" data-pin="gear-e" style="--d:5">Go · Gin</span>
+      </div>
+      <div class="copy">
+        <p class="label mono rise" style="--i:0">Toolbox</p>
+        <h2 class="lead splitText rise" id="toolbox-title" style="--i:1">A backend-first stack, with enough frontend to ship the whole thing.</h2>
+        <p class="body rise" style="--i:2">I like clean layers, predictable APIs and interfaces that get out of the way. These are the tools I reach for most.</p>
+        <ul class="facts rise" style="--i:3">
+          <li class="fact fact--wrap"><span class="what">Languages</span><span class="leader"></span><span class="value">Java · Go · JavaScript · Python · C · SQL</span></li>
+          <li class="fact fact--wrap"><span class="what">Go</span><span class="leader"></span><span class="value">Gin · Echo · Fiber · Chi · GORM</span></li>
+          <li class="fact fact--wrap"><span class="what">Backend</span><span class="leader"></span><span class="value">Spring Boot · MVC · Security · JPA · REST</span></li>
+          <li class="fact fact--wrap"><span class="what">Frontend</span><span class="leader"></span><span class="value">React · Tailwind · Bootstrap 5 · HTML/CSS</span></li>
+          <li class="fact fact--wrap"><span class="what">Data &amp; tools</span><span class="leader"></span><span class="value">PostgreSQL · MySQL · H2 · Git · Maven</span></li>
+        </ul>
+      </div>
     </section>
 
-    <!-- ============ ACHIEVEMENTS ============ -->
-    <section class="section" id="achievements">
-        <div class="section-inner">
-            <div class="section-header reveal">
-                <div class="section-label">Achievements</div>
-                <h2 class="section-title">Milestones & Highlights</h2>
-            </div>
-            <div class="achievements-grid">
-                <div class="achievement-card reveal">
-                    <div class="achievement-icon"><i class="fas fa-code-branch"></i></div>
-                    <p class="achievement-text">Active open-source contributor on GitHub with focus on clean code, collaborative development, and well-documented repositories.</p>
-                </div>
-                <div class="achievement-card reveal reveal-delay-1">
-                    <div class="achievement-icon"><i class="fas fa-puzzle-piece"></i></div>
-                    <p class="achievement-text">Solved 50+ DSA problems focusing on arrays, strings, and fundamental algorithmic patterns.</p>
-                </div>
-                <div class="achievement-card reveal reveal-delay-2">
-                    <div class="achievement-icon"><i class="fas fa-shield-alt"></i></div>
-                    <p class="achievement-text">Built production-grade RESTful APIs with Spring Boot following industry best practices — clean architecture, role-based access control, and input validation.</p>
-                </div>
-                <div class="achievement-card reveal reveal-delay-3">
-                    <div class="achievement-icon"><i class="fas fa-cloud"></i></div>
-                    <p class="achievement-text">Hands-on experience building AI applications using Google's Gemini and Imagen models through Google Cloud Skills Boost.</p>
-                </div>
-            </div>
-        </div>
+    <!-- 08 · Journey -->
+    <section class="pane" id="journey" data-index="7" data-view="journey" aria-labelledby="journey-title">
+      <div class="art" data-art="helix" aria-hidden="true">
+        <canvas></canvas>
+        <span class="pin pin--year" data-pin="year-2024" style="--d:1">2024</span>
+        <span class="pin pin--year" data-pin="year-2025" style="--d:2">2025</span>
+        <span class="pin pin--year" data-pin="year-2026" style="--d:3">2026</span>
+      </div>
+      <div class="copy">
+        <p class="label mono rise" style="--i:0">Journey</p>
+        <h2 class="lead splitText rise" id="journey-title" style="--i:1">Since 2024, I've been turning coursework into shipped software.</h2>
+        <p class="body rise" style="--i:2">B.Tech in Computer Science at Swami Vivekananda University, West Bengal — alongside open-source contributions, 100+ DSA problems and production-style Spring Boot APIs.</p>
+        <ul class="facts rise" style="--i:3">
+          <li class="fact"><span class="what">2024</span><span class="leader"></span><span class="value">Started B.Tech CSE · open source</span></li>
+          <li class="fact"><span class="what">2025</span><span class="leader"></span><span class="value">Spring Boot · REST APIs · RBAC</span></li>
+          <li class="fact"><span class="what">2026</span><span class="leader"></span><span class="value">Vayu · Tortilla Cloud · Spring Boot 3</span></li>
+          <li class="fact"><span class="what">Also</span><span class="leader"></span><span class="value">100+ DSA problems · Gemini &amp; Imagen apps</span></li>
+        </ul>
+      </div>
     </section>
 
-    <!-- ============ CONTACT ============ -->
-    <section class="section contact" id="contact">
-        <div class="section-inner">
-            <div class="section-header reveal">
-                <div class="section-label">Contact</div>
-                <h2 class="section-title">Let's Connect</h2>
-                <p class="section-subtitle">Have a project in mind or just want to chat? I'd love to hear from you.</p>
-            </div>
-            <div class="contact-grid">
-                <div class="contact-info reveal">
-                    <h3>Get in touch</h3>
-                    <p>I'm always open to discussing new opportunities, interesting projects, or partnerships. Feel free to reach out!</p>
-                    <div class="contact-links">
-                        <a href="mailto:shaikhabir044@gmail.com" class="contact-link-item" id="contact-email">
-                            <i class="fas fa-envelope"></i>
-                            <span>shaikhabir044@gmail.com</span>
-                        </a>
-                        <a href="tel:+918777406820" class="contact-link-item" id="contact-phone">
-                            <i class="fas fa-phone"></i>
-                            <span>+91-8777406820</span>
-                        </a>
-                        <a href="https://www.linkedin.com/in/abir-shaikh-10ab29321/" target="_blank" class="contact-link-item" id="contact-linkedin">
-                            <i class="fab fa-linkedin-in"></i>
-                            <span>LinkedIn Profile</span>
-                        </a>
-                        <a href="https://github.com/Abir-Shaikh" target="_blank" class="contact-link-item" id="contact-github">
-                            <i class="fab fa-github"></i>
-                            <span>GitHub Profile</span>
-                        </a>
-                        <a href="https://twitter.com/Abir_Shaikh_" target="_blank" class="contact-link-item" id="contact-twitter">
-                            <i class="fab fa-x-twitter"></i>
-                            <span>Twitter / X</span>
-                        </a>
-                    </div>
-                </div>
-                <div class="contact-form-wrap reveal reveal-delay-2">
-                    <h4>Send me a message</h4>
-                    <form id="contactForm" onsubmit="handleSubmit(event)">
-                        <div class="form-group">
-                            <label for="name">Your Name</label>
-                            <input type="text" id="name" placeholder="John Doe" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="email">Your Email</label>
-                            <input type="email" id="email" placeholder="john@example.com" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="message">Message</label>
-                            <textarea id="message" placeholder="Hello Abir, I'd like to talk about..." required></textarea>
-                        </div>
-                        <button type="submit" class="form-submit" id="submitBtn">
-                            <i class="fas fa-paper-plane"></i>&nbsp; Send Message
-                        </button>
-                    </form>
-                </div>
-            </div>
+    <!-- 09 · Contact -->
+    <section class="pane pane--ending" id="contact" data-index="8" data-view="contact" aria-labelledby="contact-title">
+      <div class="art art--ending" data-art="monogram" data-variant="contact">
+        <canvas aria-hidden="true"></canvas>
+        <a class="tag tag--pin tag--link" href="mailto:shaikhabir044@gmail.com" data-pin="c-email" style="--d:0">Email<span class="tag__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg><svg><use href="#i-arrow"/></svg></span></a>
+        <a class="tag tag--pin tag--link" href="https://github.com/Abir-Shaikh" target="_blank" rel="noopener noreferrer" data-pin="c-github" style="--d:1">GitHub<span class="tag__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg><svg><use href="#i-arrow"/></svg></span></a>
+        <a class="tag tag--pin tag--link" href="/Abir_Shaikh_Resume_Backend_Developer.pdf" target="_blank" rel="noopener" data-pin="c-resume" style="--d:2">Résumé<span class="tag__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg><svg><use href="#i-arrow"/></svg></span></a>
+        <a class="tag tag--pin tag--link" href="https://www.linkedin.com/in/abir-shaikh-10ab29321/" target="_blank" rel="noopener noreferrer" data-pin="c-linkedin" style="--d:3">LinkedIn<span class="tag__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg><svg><use href="#i-arrow"/></svg></span></a>
+        <a class="tag tag--pin tag--link" href="https://twitter.com/Abir_Shaikh_" target="_blank" rel="noopener noreferrer" data-pin="c-x" style="--d:4">X<span class="tag__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg><svg><use href="#i-arrow"/></svg></span></a>
+        <a class="tag tag--pin tag--link" href="tel:+918777406820" data-pin="c-phone" style="--d:5">Phone<span class="tag__arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg><svg><use href="#i-arrow"/></svg></span></a>
+      </div>
+      <div class="ending-copy">
+        <h2 class="ending-say splitText" id="contact-title">Back where we started.</h2>
+        <div class="totals rise" style="--i:2">
+          <div class="total"><span class="total__num" data-count="4">4</span><span class="total__label mono">Shipped projects</span></div>
+          <div class="total"><span class="total__num" data-count="100" data-suffix="+">100+</span><span class="total__label mono">DSA problems</span></div>
         </div>
+        <p class="ending-note rise" style="--i:4">Open to full-stack roles, freelance builds and good conversations. The fastest way to reach me is <a href="mailto:shaikhabir044@gmail.com">shaikhabir044@gmail.com</a> — or <a href="/Abir_Shaikh_Resume_Backend_Developer.pdf" target="_blank" rel="noopener">open my résumé</a>.</p>
+        <div class="ending-links rise" style="--i:5">
+          <a class="btn btn--solid" href="mailto:shaikhabir044@gmail.com">Email</a>
+          <a class="btn btn--outline" href="/Abir_Shaikh_Resume_Backend_Developer.pdf" target="_blank" rel="noopener">Résumé</a>
+          <a class="btn btn--outline" href="https://github.com/Abir-Shaikh" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a class="btn btn--outline" href="https://www.linkedin.com/in/abir-shaikh-10ab29321/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          <a class="btn btn--outline" href="tel:+918777406820">Phone</a>
+        </div>
+      </div>
+      <p class="ending-credit">Designed &amp; built by <a href="https://github.com/Abir-Shaikh" target="_blank" rel="noopener noreferrer">@Abir-Shaikh</a></p>
     </section>
+  </main>
 
-    <!-- ============ FOOTER ============ -->
-    <footer class="footer">
-        <div class="footer-inner">
-            <p class="footer-text">© 2026 Abir Shaikh</p>
-            <div class="footer-socials">
-                <a href="https://github.com/Abir-Shaikh" target="_blank" class="footer-social" aria-label="GitHub"><i class="fab fa-github"></i></a>
-                <a href="https://www.linkedin.com/in/abir-shaikh-10ab29321/" target="_blank" class="footer-social" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
-                <a href="https://twitter.com/Abir_Shaikh_" target="_blank" class="footer-social" aria-label="Twitter"><i class="fab fa-x-twitter"></i></a>
-                <a href="mailto:shaikhabir044@gmail.com" class="footer-social" aria-label="Email"><i class="fas fa-envelope"></i></a>
-            </div>
-        </div>
-    </footer>
+  <!-- Desktop side index -->
+  <nav class="index" id="index" aria-label="Sections">
+    <ol class="index__list">
+      <li><button type="button" class="index__item" data-goto="about"><span class="index__dot" aria-hidden="true"></span>About</button></li>
+      <li><button type="button" class="index__item" data-goto="vayu"><span class="index__dot" aria-hidden="true"></span>Vayu</button></li>
+      <li><button type="button" class="index__item" data-goto="tortilla-cloud"><span class="index__dot" aria-hidden="true"></span>Tortilla Cloud</button></li>
+      <li><button type="button" class="index__item" data-goto="finance"><span class="index__dot" aria-hidden="true"></span>Finance Backend</button></li>
+      <li><button type="button" class="index__item" data-goto="wrings-city"><span class="index__dot" aria-hidden="true"></span>WringsCity</button></li>
+      <li><button type="button" class="index__item" data-goto="toolbox"><span class="index__dot" aria-hidden="true"></span>Toolbox</button></li>
+      <li><button type="button" class="index__item" data-goto="journey"><span class="index__dot" aria-hidden="true"></span>Journey</button></li>
+    </ol>
+  </nav>
 
-    <!-- ============ SCROLL TO TOP ============ -->
-    <button class="scroll-top" id="scrollTop" aria-label="Scroll to top">
-        <i class="fas fa-arrow-up"></i>
-    </button>
+  <!-- Desktop footer -->
+  <footer class="footer" id="footer">
+    <div class="footer__card">
+      <button type="button" class="pill pill--solid" data-goto="cover" aria-label="Abir Shaikh, back to the start">
+        <svg class="pill__logo" aria-hidden="true"><use href="#i-mark"/></svg>
+        <span>Abir Shaikh · Java Full Stack Developer</span>
+      </button>
+      <button type="button" class="pill pill--outline hello" data-goto="contact">Say hello</button>
+    </div>
+    <div class="footer__right">
+      <p class="credit">Designed &amp; built by <a href="https://github.com/Abir-Shaikh" target="_blank" rel="noopener noreferrer">@Abir-Shaikh</a></p>
+      <p class="hint mono"><span class="hint__fine">Scroll or ↑ ↓</span><span class="hint__touch">Swipe ↑ ↓</span></p>
+    </div>
+  </footer>
 
-    <!-- ============ JAVASCRIPT ============ -->
-    <script>
-        // ============ NAVBAR SCROLL ============
-        const navbar = document.getElementById('navbar');
-        const scrollTop = document.getElementById('scrollTop');
+  <!-- Mobile bottom bar -->
+  <nav class="bar" aria-label="Site">
+    <button type="button" class="bar__btn bar__home" data-goto="cover" aria-label="Abir Shaikh, back to the start"><svg aria-hidden="true"><use href="#i-mark"/></svg></button>
+    <button type="button" class="bar__btn bar__menu" id="menu-btn" aria-expanded="false" aria-controls="sheet">Menu</button>
+    <button type="button" class="bar__btn bar__hello hello" data-goto="contact">Say hello</button>
+  </nav>
 
-        window.addEventListener('scroll', () => {
-            const scrollY = window.scrollY;
-            
-            // Navbar background
-            if (scrollY > 50) {
-                navbar.classList.add('scrolled');
-            } else {
-                navbar.classList.remove('scrolled');
-            }
+  <!-- Mobile menu sheet -->
+  <div class="veil" id="veil" aria-hidden="true"></div>
+  <nav class="sheet" id="sheet" aria-label="Menu" aria-hidden="true" inert>
+    <p class="sheet__title mono">Jump to</p>
+    <ol class="sheet__list">
+      <li><button type="button" class="sheet__row" data-goto="about"><span class="sheet__num mono">02</span><span>About</span></button></li>
+      <li><button type="button" class="sheet__row" data-goto="vayu"><span class="sheet__num mono">03</span><span>Vayu</span></button></li>
+      <li><button type="button" class="sheet__row" data-goto="tortilla-cloud"><span class="sheet__num mono">04</span><span>Tortilla Cloud</span></button></li>
+      <li><button type="button" class="sheet__row" data-goto="finance"><span class="sheet__num mono">05</span><span>Finance Backend</span></button></li>
+      <li><button type="button" class="sheet__row" data-goto="wrings-city"><span class="sheet__num mono">06</span><span>WringsCity</span></button></li>
+      <li><button type="button" class="sheet__row" data-goto="toolbox"><span class="sheet__num mono">07</span><span>Toolbox</span></button></li>
+      <li><button type="button" class="sheet__row" data-goto="journey"><span class="sheet__num mono">08</span><span>Journey</span></button></li>
+      <li><button type="button" class="sheet__row" data-goto="contact"><span class="sheet__num mono">09</span><span>Contact</span></button></li>
+    </ol>
+  </nav>
 
-            // Scroll to top button
-            if (scrollY > 500) {
-                scrollTop.classList.add('visible');
-            } else {
-                scrollTop.classList.remove('visible');
-            }
-        });
-
-        scrollTop.addEventListener('click', () => {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-
-        // ============ MOBILE MENU ============
-        const mobileToggle = document.getElementById('mobileToggle');
-        const navLinks = document.getElementById('navLinks');
-
-        mobileToggle.addEventListener('click', () => {
-            mobileToggle.classList.toggle('active');
-            navLinks.classList.toggle('open');
-        });
-
-        function closeMenu() {
-            mobileToggle.classList.remove('active');
-            navLinks.classList.remove('open');
-        }
-
-        // ============ SCROLL REVEAL ============
-        function revealOnScroll() {
-            const reveals = document.querySelectorAll('.reveal');
-            const windowHeight = window.innerHeight;
-            
-            reveals.forEach(el => {
-                const elementTop = el.getBoundingClientRect().top;
-                const revealPoint = 120;
-
-                if (elementTop < windowHeight - revealPoint) {
-                    el.classList.add('active');
-                }
-            });
-        }
-
-        window.addEventListener('scroll', revealOnScroll);
-        window.addEventListener('load', revealOnScroll);
-
-        // ============ SMOOTH SCROLL FOR NAV LINKS ============
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function(e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    const offset = 80;
-                    const targetPosition = target.getBoundingClientRect().top + window.scrollY - offset;
-                    window.scrollTo({ top: targetPosition, behavior: 'smooth' });
-                }
-            });
-        });
-
-        // ============ CONTACT FORM ============
-        function handleSubmit(e) {
-            e.preventDefault();
-            const btn = document.getElementById('submitBtn');
-            const originalText = btn.innerHTML;
-            
-            btn.innerHTML = '<i class="fas fa-check"></i>&nbsp; Message Sent!';
-            btn.style.background = '#22C55E';
-            
-            setTimeout(() => {
-                btn.innerHTML = originalText;
-                btn.style.background = '';
-                document.getElementById('contactForm').reset();
-            }, 3000);
-        }
-
-        // ============ COUNTER ANIMATION ============
-        function animateCounters() {
-            const counters = document.querySelectorAll('.stat-number');
-            counters.forEach(counter => {
-                const target = counter.innerText;
-                const numMatch = target.match(/\d+/);
-                if (!numMatch) return;
-                
-                const num = parseInt(numMatch[0]);
-                const suffix = target.replace(numMatch[0], '');
-                let current = 0;
-                const increment = Math.ceil(num / 40);
-                const timer = setInterval(() => {
-                    current += increment;
-                    if (current >= num) {
-                        current = num;
-                        clearInterval(timer);
-                    }
-                    counter.innerText = current + suffix;
-                }, 30);
-            });
-        }
-
-        // Run counter animation when hero is visible
-        const heroObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    animateCounters();
-                    heroObserver.unobserve(entry.target);
-                }
-            });
-        }, { threshold: 0.5 });
-
-        const heroSection = document.querySelector('.hero');
-        if (heroSection) heroObserver.observe(heroSection);
-
-        // ============ TYPING EFFECT FOR HERO TITLE ============
-        const heroTitle = document.querySelector('.hero-title');
-        if (heroTitle) {
-            const titles = [
-                'Java Full Stack Developer',
-                'Spring Boot Engineer',
-                'Backend Developer',
-                'Open Source Contributor'
-            ];
-            let titleIndex = 0;
-            let charIndex = 0;
-            let isDeleting = false;
-            let typingSpeed = 100;
-
-            function typeEffect() {
-                const current = titles[titleIndex];
-                
-                if (isDeleting) {
-                    heroTitle.textContent = current.substring(0, charIndex - 1);
-                    charIndex--;
-                    typingSpeed = 50;
-                } else {
-                    heroTitle.textContent = current.substring(0, charIndex + 1);
-                    charIndex++;
-                    typingSpeed = 100;
-                }
-
-                if (!isDeleting && charIndex === current.length) {
-                    typingSpeed = 2000;
-                    isDeleting = true;
-                } else if (isDeleting && charIndex === 0) {
-                    isDeleting = false;
-                    titleIndex = (titleIndex + 1) % titles.length;
-                    typingSpeed = 500;
-                }
-
-                setTimeout(typeEffect, typingSpeed);
-            }
-
-            setTimeout(typeEffect, 1500);
-        }
-    </script>
+  <p class="sr-only" id="live" aria-live="polite"></p>
+  <script src="/art.js?v=20261228" defer></script>
+  <script src="/script.js?v=20261228" defer></script>
 </body>
 </html>
