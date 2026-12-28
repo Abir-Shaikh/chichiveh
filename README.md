@@ -39,7 +39,7 @@ Scrolling inside a long mobile section first scrolls its text; swiping past the 
 ## Stops
 
 1. **Cover** — “I build backends that hold up, and interfaces that feel effortless.”
-2. **About** — Kolkata, Swami Vivekananda University, Trust the process.
+2. **About** — Kolkata, experience as an Intern at Infosys Springboard (Oct 2026 – present), B.Tech CSE at Swami Vivekananda University.
 3. **Vayu** — sustainability analytics and carbon emission monitoring. Log travel, food, energy and waste; Spring Boot + PostgreSQL + Flyway behind a JWT-secured REST API, React + Vite PWA up front, installable with an offline activity queue.
 4. **Tortilla Cloud** — Spring Boot 3 custom food ordering: design a tortilla from ingredients, check out and follow order history behind a login. Thymeleaf pages + REST APIs, two Spring Security filter chains, JPA + H2, Bean Validation, Spring Integration and a RabbitMQ order listener.
 5. **Finance Backend** — Spring Boot REST API with VIEWER / ANALYST / ADMIN role-based access, pagination, filters and Stream-based dashboard analytics.
