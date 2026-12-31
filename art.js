@@ -116,8 +116,10 @@
     const factory = PA.objects[root.dataset.art];
     const canvas = root.querySelector('canvas');
     const ctx = canvas.getContext('2d');
-    const state = { root, canvas, ctx, w: 0, h: 0, dpr: 1, pins: {}, redraw() {} };
+    const r0 = root.getBoundingClientRect();
+    const state = { root, canvas, ctx, w: Math.round(r0.width), h: Math.round(r0.height), dpr: 1, pins: {}, pointer: null, cloud: null, redraw() {} };
     root.querySelectorAll('[data-pin]').forEach((el) => { state.pins[el.dataset.pin] = el; });
+    state.pointer = PA.trackPointer(state);
     let def = null;
     const reduce = PA.reduce;
     let running = false, raf = 0, elapsed = 0, last = 0, lastDraw = -1e9;
@@ -156,17 +158,260 @@
       document.fonts.ready.then(() => { if (def) draw(elapsed); });
     }
 
-    return {
+    const handle = {
       el: root,
+      state,
+      get cloud() { return state.cloud; },
       start() {
         if (running || !def) return;
+        if (def.start) def.start();
         if (reduce) { draw(elapsed); return; }
         running = true; last = performance.now(); lastDraw = -1e9;
         raf = requestAnimationFrame(tick);
       },
-      stop() { running = false; cancelAnimationFrame(raf); },
+      stop() { running = false; cancelAnimationFrame(raf); if (def && def.stop) def.stop(); },
       redraw() { draw(elapsed); }
     };
+    PA.mounted.set(root, handle);
+    return handle;
+  };
+  PA.mounted = new Map();
+
+  /* ---------------- Particle Agent (adapted from particle-agent.tsx) ----------------
+     A dependency-free take on the supplied ParticleAgent: every artwork is a point
+     cloud on springs. It arrives from drifting dust, follows / parts around the
+     pointer, takes a knock on click and recovers, and carries state-like glints.
+     The portfolio stays light and editorial, so the dark-on-light dust is kept. */
+  function rng32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  PA.rng32 = rng32;
+
+  // Pointer over the pane, expressed in the artwork's own CSS pixels.
+  PA.trackPointer = function (state) {
+    const root = state.root, pane = root.parentElement || root;
+    const ptr = { x: 0, y: 0, on: false, kickX: 0, kickY: 0, kickAt: 0, kickSeq: 0 };
+    function read(e) {
+      if (PA.reduce || e.pointerType === 'touch') return false;
+      const r = root.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return false;
+      ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top;
+      const mx = r.width * 0.3, my = r.height * 0.3;
+      ptr.on = ptr.x >= -mx && ptr.x <= r.width + mx && ptr.y >= -my && ptr.y <= r.height + my;
+      return true;
+    }
+    pane.addEventListener('pointermove', read, { passive: true });
+    pane.addEventListener('pointerdown', (e) => {
+      if (!read(e) || !ptr.on) return;
+      ptr.kickX = ptr.x; ptr.kickY = ptr.y; ptr.kickAt = performance.now(); ptr.kickSeq++;
+    }, { passive: true });
+    pane.addEventListener('pointerleave', () => { ptr.on = false; }, { passive: true });
+    pane.addEventListener('pointercancel', () => { ptr.on = false; }, { passive: true });
+    return ptr;
+  };
+
+  PA.particleBudget = function (w, h) {
+    const area = Math.max(1, (w || 480) * (h || 480));
+    return clamp(Math.round(area / 74), 1700, 5200);
+  };
+
+  // Pick a deterministic random subset of a dense point cloud so every screen
+  // size gets the right amount of dust.
+  PA.sampleCloud = function (state, X, Y, Z, L, seed, opts) {
+    opts = opts || {};
+    const total = X.length;
+    const max = opts.max || PA.particleBudget(state.w, state.h);
+    let idx;
+    if (total <= max) {
+      idx = new Uint32Array(total);
+      for (let i = 0; i < total; i++) idx[i] = i;
+    } else {
+      idx = new Uint32Array(total);
+      for (let i = 0; i < total; i++) idx[i] = i;
+      const rnd = rng32(seed || 7);
+      for (let i = 0; i < max; i++) {
+        const j = i + Math.floor(rnd() * (total - i));
+        const tmp = idx[i]; idx[i] = idx[j]; idx[j] = tmp;
+      }
+      idx = idx.subarray(0, max);
+    }
+    const n = idx.length;
+    const sx = new Float32Array(n), sy = new Float32Array(n), sz = new Float32Array(n), sl = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const j = idx[i];
+      sx[i] = X[j]; sy[i] = Y[j]; sz[i] = Z[j]; sl[i] = L[j];
+    }
+    return { n, X: sx, Y: sy, Z: sz, L: sl, total };
+  };
+
+  PA.createCloud = function (state, count, opts) {
+    opts = opts || {};
+    const n = Math.max(1, count | 0);
+    const TX = new Float32Array(n), TY = new Float32Array(n), TZ = new Float32Array(n);
+    const OX = new Float32Array(n), OY = new Float32Array(n);
+    const VX = new Float32Array(n), VY = new Float32Array(n);
+    const LUM = new Float32Array(n), EN = new Float32Array(n), DELAY = new Float32Array(n);
+    const rnd = rng32(opts.seed || 11);
+    const STAGGER = opts.stagger === undefined ? 0.26 : opts.stagger;
+    for (let i = 0; i < n; i++) DELAY[i] = rnd() * STAGGER;
+    const pointer = state.pointer || { on: false, x: 0, y: 0, kickSeq: 0 };
+    const root = state.root;
+    root.classList.add('is-particle');
+    root.dataset.particles = String(n);
+    let lastT = null, introAt = null, dirtyScatter = true, needSnap = true;
+    let presence = 0, lastKick = 0, arriving = false;
+    const K = opts.stiffness === undefined ? 64 : opts.stiffness;
+    const D = opts.damping === undefined ? 11 : opts.damping;
+    const VMAX = 1700;
+    const MAX_DELAY = STAGGER;
+    const buckets = [[], [], [], [], []];
+
+    const api = {
+      n, tx: TX, ty: TY, tz: TZ, lum: LUM, ox: OX, oy: OY, vx: VX, vy: VY, energy: EN,
+      get presence() { return presence; },
+      reset() {
+        if (PA.reduce) { needSnap = true; return; }
+        needSnap = false; dirtyScatter = true; lastT = null; introAt = null;
+        presence = 0; lastKick = pointer.kickSeq || 0;
+        const w = state.w || 480, h = state.h || 480;
+        const cx = w / 2, cy = h * 0.52;
+        const R = Math.min(w, h) * (opts.scatter === undefined ? 0.5 : opts.scatter);
+        for (let i = 0; i < n; i++) {
+          const a = rnd() * TAU;
+          const r = (0.16 + 0.84 * Math.sqrt(rnd())) * R;
+          OX[i] = cx + Math.cos(a) * r * 1.08 + (rnd() - 0.5) * w * 0.05;
+          OY[i] = cy + Math.sin(a) * r * 0.94 + (rnd() - 0.5) * w * 0.05;
+          VX[i] = 0; VY[i] = 0; EN[i] = 0;
+        }
+        arriving = true;
+        root.classList.add('is-arriving');
+        root.classList.remove('has-arrived');
+      },
+      invalidate() { needSnap = true; dirtyScatter = true; lastT = null; arriving = false; root.classList.remove('is-arriving'); },
+      simulate(t) {
+        const w = state.w, h = state.h;
+        if (w < 2 || h < 2) return;
+        const active = !PA.reduce;
+        const on = !!(pointer.on && active);
+        let dt = 0;
+        if (active && lastT !== null) dt = clamp(t - lastT, 0, 0.05);
+        lastT = t;
+        if (!active || needSnap) {
+          for (let i = 0; i < n; i++) { OX[i] = 0; OY[i] = 0; VX[i] = 0; VY[i] = 0; EN[i] = 1; }
+          dirtyScatter = false; needSnap = false; arriving = false; presence = on ? 1 : 0;
+          root.classList.remove('is-arriving'); root.classList.add('has-arrived');
+          return;
+        }
+        if (dirtyScatter) {
+          for (let i = 0; i < n; i++) { OX[i] -= TX[i]; OY[i] -= TY[i]; VX[i] = 0; VY[i] = 0; EN[i] = 0; }
+          dirtyScatter = false; lastKick = pointer.kickSeq || 0;
+        }
+        if (introAt === null) introAt = t;
+        if (dt <= 0) return;
+        const age = t - introAt;
+        presence += ((on ? 1 : 0) - presence) * (1 - Math.exp(-dt * 10));
+
+        // A click knocks nearby dust outward; the springs pull it home.
+        const seq = pointer.kickSeq || 0;
+        if (seq !== lastKick) {
+          lastKick = seq;
+          const kx = pointer.kickX, ky = pointer.kickY;
+          const KR = Math.min(w, h) * 0.6, KR2 = KR * KR;
+          for (let i = 0; i < n; i++) {
+            const rx = TX[i] + OX[i] - kx, ry = TY[i] + OY[i] - ky;
+            const d2 = rx * rx + ry * ry;
+            if (d2 >= KR2) continue;
+            const d = Math.sqrt(d2) || 0.001;
+            const f = 1 - d / KR;
+            const imp = f * 760;
+            VX[i] += (rx / d) * imp;
+            VY[i] += (ry / d) * imp - f * 70;
+          }
+        }
+
+        const R = Math.min(w, h) * 0.3, R2 = R * R;
+        const PUSH = Math.min(w, h) * 0.17, SWIRL = 0.24;
+        const ppx = pointer.x, ppy = pointer.y;
+        const usePush = presence > 0.012;
+        for (let i = 0; i < n; i++) {
+          if (age < DELAY[i]) { EN[i] = 0; continue; }
+          let ox0 = 0, oy0 = 0;
+          if (usePush) {
+            const rx = TX[i] + OX[i] - ppx, ry = TY[i] + OY[i] - ppy;
+            const d2 = rx * rx + ry * ry;
+            if (d2 < R2) {
+              const d = Math.sqrt(d2) || 0.001;
+              const f = 1 - d / R;
+              const g = f * f * PUSH * presence;
+              ox0 = (rx / d) * g - (ry / d) * g * SWIRL;
+              oy0 = (ry / d) * g + (rx / d) * g * SWIRL;
+            }
+          }
+          const nvx = VX[i] + ((ox0 - OX[i]) * K - VX[i] * D) * dt;
+          const nvy = VY[i] + ((oy0 - OY[i]) * K - VY[i] * D) * dt;
+          const sp2 = nvx * nvx + nvy * nvy;
+          let vx = nvx, vy = nvy;
+          if (sp2 > VMAX * VMAX) { const s = VMAX / Math.sqrt(sp2); vx *= s; vy *= s; }
+          VX[i] = vx; VY[i] = vy;
+          OX[i] += vx * dt; OY[i] += vy * dt;
+          EN[i] = clamp(1 - Math.sqrt(vx * vx + vy * vy) / 900, 0, 1);
+        }
+        if (arriving && age > MAX_DELAY + 1.05) {
+          arriving = false;
+          root.classList.remove('is-arriving');
+          root.classList.add('has-arrived');
+        }
+      },
+      draw(ctx, drawOpts) {
+        drawOpts = drawOpts || {};
+        const w = state.w, h = state.h;
+        if (w < 2 || h < 2) return;
+        const k = clamp(Math.min(w, h) / 470, 0.8, 1.16) * (drawOpts.size || 1);
+        const radii = drawOpts.radii || [0.72, 0.98, 1.28, 1.62, 2.02];
+        const alphas = drawOpts.alphas || [0.24, 0.40, 0.58, 0.78, 0.94];
+        for (let b = 0; b < 5; b++) buckets[b].length = 0;
+        const R = Math.min(w, h) * 0.24, R2 = R * R;
+        const useGlow = presence > 0.03;
+        const gain = drawOpts.glow === undefined ? 0.36 : drawOpts.glow;
+        const ppx = pointer.x, ppy = pointer.y;
+        const lmax = drawOpts.lum === undefined ? 1 : drawOpts.lum;
+        for (let i = 0; i < n; i++) {
+          const x = TX[i] + OX[i], y = TY[i] + OY[i];
+          let l = LUM[i] * lmax;
+          l *= 0.55 + 0.45 * EN[i];
+          if (useGlow) {
+            const rx = x - ppx, ry = y - ppy;
+            const d2 = rx * rx + ry * ry;
+            if (d2 < R2) {
+              const f = 1 - Math.sqrt(d2) / R;
+              l += f * f * gain * presence;
+            }
+          }
+          let b = (l * 5) | 0;
+          if (b > 4) b = 4; else if (b < 0) b = 0;
+          buckets[b].push(x, y);
+        }
+        for (let b = 0; b < 5; b++) {
+          const arr = buckets[b];
+          if (!arr.length) continue;
+          const r = radii[b] * k;
+          ctx.beginPath();
+          for (let i = 0; i < arr.length; i += 2) {
+            ctx.moveTo(arr[i] + r, arr[i + 1]);
+            ctx.arc(arr[i], arr[i + 1], r, 0, TAU);
+          }
+          ctx.fillStyle = 'rgba(15,15,16,' + alphas[b].toFixed(2) + ')';
+          ctx.fill();
+        }
+      }
+    };
+    return api;
   };
 
   /* ---------------- ambient dot field ---------------- */
@@ -275,6 +520,7 @@
   'use strict';
   const PA = window.PortfolioArt;
   const { TAU, clamp, lerp, inPoly, setPin } = PA.util;
+  const rng32 = PA.rng32;
 
   function mulberry32(seed) {
     let a = seed >>> 0;
@@ -285,6 +531,7 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
+  PA.mulberry32 = mulberry32;
   function fillDots(ctx, arr, radius, style) {
     if (!arr.length) return;
     ctx.beginPath();
@@ -325,34 +572,38 @@
     const X = new Float32Array(pts.length / 4), Y = new Float32Array(pts.length / 4),
       Z = new Float32Array(pts.length / 4), L = new Float32Array(pts.length / 4);
     for (let i = 0, j = 0; i < pts.length; i += 4, j++) { X[j] = pts[i]; Y[j] = pts[i + 1]; Z[j] = pts[i + 2]; L[j] = pts[i + 3]; }
-    const n = X.length;
-    let g = null, gw = 0, gh = 0;
+    // ParticleAgent: the monogram is a cloud that assembles from dust, looks
+    // toward the pointer and lets clicks ripple through the letter.
+    const S = PA.sampleCloud(state, X, Y, Z, L, 101);
+    const n = S.n, WX = S.X, WY = S.Y, WZ = S.Z, WL = S.L;
+    const cloud = PA.createCloud(state, n, { seed: 211, scatter: 0.56, stiffness: 66, damping: 11.5 });
+    state.cloud = cloud;
 
     return {
-      resize() { gw = 0; },
+      resize() { cloud.invalidate(); },
+      start() { cloud.reset(); },
       frame(t) {
-        const w = state.w, h = state.h;
-        if (!g || gw !== w || gh !== h) { g = PA.makeAscii(w, h); gw = w; gh = h; }
-        PA.beginAscii(g);
+        const { ctx, w, h } = state, ptr = state.pointer;
         const gt = t + phase;
-        const yaw = 0.34 * Math.sin(gt * 0.4) + 0.04 * Math.sin(gt * 0.93) + 0.05;
-        const pitch = 0.035 * Math.sin(gt * 0.3 + 0.6) + 0.02;
+        const look = cloud.presence;
+        const lx = clamp(ptr.x / w - 0.5, -0.65, 0.65), ly = clamp(ptr.y / h - 0.5, -0.65, 0.65);
+        const yaw = 0.30 * Math.sin(gt * 0.4) + 0.035 * Math.sin(gt * 0.93) + 0.05 + lx * 1.05 * look;
+        const pitch = 0.03 * Math.sin(gt * 0.3 + 0.6) + 0.015 + ly * 0.68 * look;
         const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
         const scale = Math.min(w / 1.26, h / 1.36);
         const cx = w / 2, c0 = h / 2 + h * 0.005;
-        const { cw, ch, cols, rows, ox, oy, zbuf, lum, hit } = g;
         for (let i = 0; i < n; i++) {
-          const x = X[i], y = Y[i], z = Z[i];
+          const x = WX[i], y = WY[i], z = WZ[i];
           const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
           const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-          const col = Math.floor((cx + x1 * scale - ox) / cw);
-          if (col < 0 || col >= cols) continue;
-          const row = Math.floor((c0 + y2 * scale - oy) / ch);
-          if (row < 0 || row >= rows) continue;
-          const idx = row * cols + col;
-          if (z2 > zbuf[idx]) { zbuf[idx] = z2; lum[idx] = L[i]; hit[idx] = 1; }
+          cloud.tx[i] = cx + x1 * scale;
+          cloud.ty[i] = c0 - y2 * scale;
+          const d = clamp(z2 / 0.5 + 0.5, 0, 1);
+          const glint = 0.5 + 0.5 * Math.sin(gt * 1.75 + x * 5.2 - y * 3.1 + z2 * 7.0);
+          cloud.lum[i] = clamp(WL[i] * (0.68 + 0.32 * d) * (0.86 + 0.14 * glint), 0, 1);
         }
-        PA.drawAscii(state.ctx, g);
+        cloud.simulate(t);
+        cloud.draw(ctx, { size: 1.02 });
       }
     };
   });
@@ -544,47 +795,52 @@
       const s = clamp((u - U0) / (U1 - U0), 0, 1);
       return 0.43 * Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.86) * (1 - 0.16 * u);
     }
-    const arr = []; // x, y, z, u, bucket
-    function pushPoint(u, v, bucket, boost) {
+    const arr = []; // x, y, z, lum
+    function pushPoint(u, v, vein) {
       const xr = u * ca - v * sa, yr = u * sa + v * ca;
       const hw = Math.max(halfW(u), 0.05);
       const vn = clamp(v / hw, -1, 1);
       const z = 0.105 * (1 - vn * vn) + 0.03 * Math.sin(u * 3.4);
-      let b = bucket;
-      if (b === undefined) {
-        let lum = 0.83 - 0.34 * Math.pow(Math.abs(vn), 1.25) + 0.12 * Math.sin(u * 5.2 + 0.7) - 0.07 * vn;
-        if (boost) lum += boost;
-        b = lum > 0.8 ? 2 : lum > 0.59 ? 1 : 0;
-      }
-      arr.push(xr, yr, z, u, b);
+      let lum = 0.80 - 0.34 * Math.pow(Math.abs(vn), 1.25) + 0.11 * Math.sin(u * 5.2 + 0.7) - 0.07 * vn;
+      if (vein) lum = 0.94 + 0.05 * Math.sin(u * 13 + v * 18);
+      arr.push(xr, yr, z, clamp(lum, 0.12, 1));
     }
-    const du = 0.022;
+    // An over-dense point cloud; the particle sampler thins it to the screen
+    // budget. On a desktop the whole grid survives, so the leaf stays crisp.
+    const du = 0.016;
     for (let u = U0; u <= U1 + 1e-6; u += du) {
       const hw = halfW(u);
       if (hw < 0.012) continue;
-      const nv = Math.max(2, Math.round((2 * hw) / 0.016));
+      const nv = Math.max(2, Math.round((2 * hw) / 0.0115));
       for (let j = 0; j <= nv; j++) {
         const v = -hw + (2 * hw * j) / nv;
         pushPoint(u, v);
       }
     }
     // midrib
-    for (let u = U0 - 0.02; u <= U1 - 0.03; u += 0.018) pushPoint(u, 0, 2);
+    for (let u = U0 - 0.02; u <= U1 - 0.03; u += 0.014) pushPoint(u, 0, 1);
     // stem
-    for (let u = -0.99; u <= U0 + 0.02; u += 0.018) { pushPoint(u, 0.008, 2); pushPoint(u, -0.008, 2); }
+    for (let u = -0.99; u <= U0 + 0.02; u += 0.014) { pushPoint(u, 0.008, 1); pushPoint(u, -0.008, 1); }
     // lateral veins
     [-0.5, -0.26, 0.02, 0.29, 0.54].forEach((uk) => {
       [-1, 1].forEach((side) => {
         const hw = halfW(uk);
-        for (let q = 0.08; q <= 1; q += 0.12) {
-          pushPoint(uk + 0.21 * q, side * hw * 0.92 * q, 2);
+        for (let q = 0.08; q <= 1; q += 0.085) {
+          pushPoint(uk + 0.21 * q, side * hw * 0.92 * q, 1);
         }
       });
     });
-    const n = arr.length / 5;
-    const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n),
-      U = new Float32Array(n), B = new Uint8Array(n);
-    for (let i = 0, j = 0; i < arr.length; i += 5, j++) { X[j] = arr[i]; Y[j] = arr[i + 1]; Z[j] = arr[i + 2]; U[j] = arr[i + 3]; B[j] = arr[i + 4]; }
+    const rawN = arr.length / 4;
+    const X0 = new Float32Array(rawN), Y0 = new Float32Array(rawN), Z0 = new Float32Array(rawN), L0 = new Float32Array(rawN);
+    for (let i = 0, j = 0; i < arr.length; i += 4, j++) { X0[j] = arr[i]; Y0[j] = arr[i + 1]; Z0[j] = arr[i + 2]; L0[j] = arr[i + 3]; }
+    const S = PA.sampleCloud(state, X0, Y0, Z0, L0, 307, { max: Math.round(PA.particleBudget(state.w, state.h) * 1.32) });
+    const n = S.n, WX = S.X, WY = S.Y, WZ = S.Z, WL = S.L;
+    const jr = rng32(99);
+    for (let i = 0; i < n; i++) { WX[i] += (jr() - 0.5) * 0.011; WY[i] += (jr() - 0.5) * 0.011; }
+    const phases = new Float32Array(n), pr = rng32(3115);
+    for (let i = 0; i < n; i++) phases[i] = pr() * TAU;
+    const cloud = PA.createCloud(state, n, { seed: 313, scatter: 0.58, stiffness: 60, damping: 10.5 });
+    state.cloud = cloud;
 
     // wind streaks
     const rnd = mulberry32(771);
@@ -599,16 +855,32 @@
           phase: rnd() * TAU,
           speed: 12 + rnd() * 16,
           wave: 0.5 + rnd() * 0.5,
-          alpha: front ? 0.24 + rnd() * 0.12 : 0.15 + rnd() * 0.17,
-          width: front ? 1.15 : 0.9 + rnd() * 0.4,
+          alpha: front ? 0.26 + rnd() * 0.11 : 0.16 + rnd() * 0.15,
+          width: front ? 1.15 : 0.95 + rnd() * 0.35,
           off: rnd() * 30,
           dir: rnd() > 0.84 ? -1 : 1
         });
       }
       return out;
     }
-    const backWind = makeWind(11, false);
+    const backWind = makeWind(10, false);
     const frontWind = makeWind(3, true);
+    // loose dust riding the same wind
+    const motes = [];
+    for (let i = 0; i < 52; i++) {
+      motes.push({
+        lane: (rnd() - 0.5) * 1.34,
+        off: rnd(),
+        speed: 0.055 + rnd() * 0.085,
+        amp: (0.012 + rnd() * 0.032) * (rnd() > 0.5 ? 1 : -1),
+        freq: 0.7 + rnd() * 1.6,
+        phase: rnd() * TAU,
+        r: 0.55 + rnd() * 0.7,
+        a: 0.22 + rnd() * 0.42,
+        front: i % 3 === 0
+      });
+    }
+    const backMotes = motes.filter((m) => !m.front), frontMotes = motes.filter((m) => m.front);
 
     function drawWind(lines, t) {
       const { ctx, w, h } = state;
@@ -632,32 +904,53 @@
       }
       ctx.restore();
     }
+    function drawMotes(list, t) {
+      const { ctx, w, h } = state;
+      const k = clamp(Math.min(w, h) / 470, 0.8, 1.12);
+      ctx.save();
+      ctx.fillStyle = '#111';
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i];
+        const s = (m.off + t * m.speed) % 1;
+        const x = w / 2 + (s - 0.5) * 1.12 * w;
+        const y = h / 2 + (m.lane + m.amp * Math.sin(s * TAU * m.freq + m.phase + t * 0.5)) * h * 0.86;
+        const a = m.a * Math.pow(Math.sin(Math.PI * s), 0.7);
+        if (a < 0.02) continue;
+        ctx.globalAlpha = a;
+        ctx.beginPath(); ctx.arc(x, y, m.r * k, 0, TAU); ctx.fill();
+      }
+      ctx.restore();
+    }
 
     return {
-      resize() {},
+      resize() { cloud.invalidate(); },
+      start() { cloud.reset(); },
       frame(t) {
-        const { ctx, w, h } = state;
+        const { ctx, w, h } = state, ptr = state.pointer;
         drawWind(backWind, t);
-        const yaw = 0.34 * Math.sin(t * 0.46) + 0.09 * Math.sin(t * 0.27 + 0.6);
-        const pitch = 0.10 * Math.sin(t * 0.35 + 0.4);
+        drawMotes(backMotes, t);
+        const look = cloud.presence;
+        const lx = clamp(ptr.x / w - 0.5, -0.62, 0.62), ly = clamp(ptr.y / h - 0.5, -0.62, 0.62);
+        const yaw = 0.27 * Math.sin(t * 0.46) + 0.08 * Math.sin(t * 0.27 + 0.6) + lx * 0.9 * look;
+        const pitch = 0.075 * Math.sin(t * 0.35 + 0.4) + ly * 0.55 * look;
         const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
         const scale = Math.min(w / 1.82, h / 1.72);
         const cx = w / 2, c0 = h / 2 + h * 0.01;
-        const b0 = [], b1 = [], b2 = [];
         for (let i = 0; i < n; i++) {
-          const z = Z[i] + 0.05 * Math.sin(U[i] * 5.4 - t * 1.5);
-          const x = X[i], y = Y[i];
+          const x = WX[i], y = WY[i];
+          const z = WZ[i] + 0.05 * Math.sin(x * 4.2 - t * 1.6 + phases[i]) + 0.014 * Math.sin(y * 8 + t * 2.2 + phases[i]);
           const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
-          const y2 = y * cp - z1 * sp;
-          const px = cx + x1 * scale, py = c0 - y2 * scale;
-          const b = B[i];
-          if (b === 0) b0.push(px, py); else if (b === 1) b1.push(px, py); else b2.push(px, py);
+          const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+          cloud.tx[i] = cx + x1 * scale;
+          cloud.ty[i] = c0 - y2 * scale;
+          const d = clamp((z2 + 0.6) / 1.2, 0, 1);
+          const glint = 0.5 + 0.5 * Math.sin(t * 1.9 + x * 5.8 + y * 4.4 - z * 6.0);
+          cloud.lum[i] = clamp(WL[i] * (0.68 + 0.32 * d) * (0.86 + 0.14 * glint), 0, 1);
         }
-        const k = clamp(w / 460, 0.72, 1.18);
-        fillDots(ctx, b0, 0.85 * k, 'rgba(18,18,18,0.38)');
-        fillDots(ctx, b1, 1.18 * k, 'rgba(18,18,18,0.68)');
-        fillDots(ctx, b2, 1.52 * k, 'rgba(15,15,15,0.92)');
+        cloud.simulate(t);
+        cloud.draw(ctx, { size: 1.08 });
         drawWind(frontWind, t);
+        drawMotes(frontMotes, t);
       }
     };
   });
@@ -669,18 +962,8 @@
 (function () {
   'use strict';
   const PA = window.PortfolioArt;
-  const { TAU, clamp } = PA.util;
-
-  function fillDots(ctx, arr, radius, style) {
-    if (!arr.length) return;
-    ctx.beginPath();
-    for (let i = 0; i < arr.length; i += 2) {
-      ctx.moveTo(arr[i] + radius, arr[i + 1]);
-      ctx.arc(arr[i], arr[i + 1], radius, 0, TAU);
-    }
-    ctx.fillStyle = style;
-    ctx.fill();
-  }
+  const { TAU, clamp, lerp } = PA.util;
+  const rng32 = PA.rng32, mulberry32 = PA.mulberry32;
 
   /* =====================================================
      4 · Ledger discs (Finance Backend)
@@ -711,10 +994,13 @@
         }
       }
     });
-    const n = arr.length / 4;
-    const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), L = new Float32Array(n);
-    for (let i = 0, j = 0; i < arr.length; i += 4, j++) { X[j] = arr[i]; Y[j] = arr[i + 1]; Z[j] = arr[i + 2]; L[j] = arr[i + 3]; }
-    let g = null, gw = 0, gh = 0;
+    const rawN = arr.length / 4;
+    const X0 = new Float32Array(rawN), Y0 = new Float32Array(rawN), Z0 = new Float32Array(rawN), L0 = new Float32Array(rawN);
+    for (let i = 0, j = 0; i < arr.length; i += 4, j++) { X0[j] = arr[i]; Y0[j] = arr[i + 1]; Z0[j] = arr[i + 2]; L0[j] = arr[i + 3]; }
+    const S = PA.sampleCloud(state, X0, Y0, Z0, L0, 404);
+    const n = S.n, WX = S.X, WY = S.Y, WZ = S.Z, WL = S.L;
+    const cloud = PA.createCloud(state, n, { seed: 409, scatter: 0.58, stiffness: 64, damping: 11 });
+    state.cloud = cloud;
 
     function drawOrbits(ctx, w, h, t, pitch, scale, cy0, cx) {
       ctx.save();
@@ -742,30 +1028,31 @@
     }
 
     return {
-      resize() { gw = 0; },
+      resize() { cloud.invalidate(); },
+      start() { cloud.reset(); },
       frame(t) {
-        const { ctx, w, h } = state;
-        if (!g || gw !== w || gh !== h) { g = PA.makeAscii(w, h); gw = w; gh = h; }
-        const yaw = 0.24 * Math.sin(t * 0.45);
-        const pitch = 0.5 + 0.03 * Math.sin(t * 0.5);
+        const { ctx, w, h } = state, ptr = state.pointer;
+        const look = cloud.presence;
+        const lx = clamp(ptr.x / w - 0.5, -0.6, 0.6), ly = clamp(ptr.y / h - 0.5, -0.6, 0.6);
+        const yaw = 0.24 * Math.sin(t * 0.45) + lx * 0.85 * look;
+        const pitch = clamp(0.5 + 0.03 * Math.sin(t * 0.5) + ly * 0.5 * look, 0.14, 1.02);
         const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
         const scale = Math.min(w / 2.32, h / 2.26);
         const cx = w / 2, c0 = h / 2 + h * 0.005;
         drawOrbits(ctx, w, h, t, pitch, scale, c0, cx);
-        PA.beginAscii(g);
-        const { cw, ch, cols, rows, ox, oy, zbuf, lum, hit } = g;
         for (let i = 0; i < n; i++) {
-          const x = X[i], y = Y[i], z = Z[i];
+          const x = WX[i], y = WY[i], z = WZ[i];
           const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
           const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-          const col = Math.floor((cx + x1 * scale - ox) / cw);
-          if (col < 0 || col >= cols) continue;
-          const row = Math.floor((c0 - y2 * scale - oy) / ch);
-          if (row < 0 || row >= rows) continue;
-          const idx = row * cols + col;
-          if (z2 > zbuf[idx]) { zbuf[idx] = z2; lum[idx] = L[i]; hit[idx] = 1; }
+          cloud.tx[i] = cx + x1 * scale;
+          cloud.ty[i] = c0 - y2 * scale;
+          cloud.tz[i] = z2;
+          const d = clamp((z2 + 1.2) / 2.4, 0, 1);
+          const glint = 0.5 + 0.5 * Math.sin(t * 1.8 + x * 3.6 - z * 3.0 + y * 2.4);
+          cloud.lum[i] = clamp(WL[i] * (0.64 + 0.36 * d) * (0.87 + 0.13 * glint), 0, 1);
         }
-        PA.drawAscii(ctx, g);
+        cloud.simulate(t);
+        cloud.draw(ctx, { size: 1.06 });
       }
     };
   });
@@ -850,35 +1137,59 @@
       }
     })();
 
-    const n = arr.length / 4;
-    const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), L = new Float32Array(n);
-    for (let i = 0, j = 0; i < arr.length; i += 4, j++) { X[j] = arr[i]; Y[j] = arr[i + 1]; Z[j] = arr[i + 2]; L[j] = arr[i + 3]; }
-    let g = null, gw = 0, gh = 0;
+    const rawN = arr.length / 4;
+    const X0 = new Float32Array(rawN), Y0 = new Float32Array(rawN), Z0 = new Float32Array(rawN), L0 = new Float32Array(rawN);
+    for (let i = 0, j = 0; i < arr.length; i += 4, j++) { X0[j] = arr[i]; Y0[j] = arr[i + 1]; Z0[j] = arr[i + 2]; L0[j] = arr[i + 3]; }
+    const S = PA.sampleCloud(state, X0, Y0, Z0, L0, 505);
+    const n = S.n, WX = S.X, WY = S.Y, WZ = S.Z, WL = S.L;
+    const cloud = PA.createCloud(state, n, { seed: 509, scatter: 0.58, stiffness: 64, damping: 11 });
+    state.cloud = cloud;
+
+    // slow paper dust
+    const motes = [], mr = mulberry32(515);
+    for (let i = 0; i < 30; i++) {
+      motes.push({ x: mr() * 1.12 - 0.56, y: mr(), s: 0.022 + mr() * 0.036, sw: 0.018 + mr() * 0.045, f: 0.6 + mr() * 1.4, p: mr() * TAU, r: 0.5 + mr() * 0.55, a: 0.14 + mr() * 0.26 });
+    }
 
     return {
-      resize() { gw = 0; },
+      resize() { cloud.invalidate(); },
+      start() { cloud.reset(); },
       frame(t) {
-        const { ctx, w, h } = state;
-        if (!g || gw !== w || gh !== h) { g = PA.makeAscii(w, h); gw = w; gh = h; }
-        PA.beginAscii(g);
-        const yaw = 0.38 + 0.16 * Math.sin(t * 0.42);
-        const pitch = 0.25 + 0.02 * Math.sin(t * 0.33 + 0.5);
+        const { ctx, w, h } = state, ptr = state.pointer;
+        const look = cloud.presence;
+        const lx = clamp(ptr.x / w - 0.5, -0.6, 0.6), ly = clamp(ptr.y / h - 0.5, -0.6, 0.6);
+        const yaw = 0.38 + 0.16 * Math.sin(t * 0.42) + lx * 0.85 * look;
+        const pitch = clamp(0.25 + 0.02 * Math.sin(t * 0.33 + 0.5) + ly * 0.42 * look, 0.08, 0.82);
         const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
         const scale = Math.min(w / 2.2, h / 1.95);
         const cx = w / 2, c0 = h / 2 + h * 0.015;
-        const { cw, ch, cols, rows, ox, oy, zbuf, lum, hit } = g;
         for (let i = 0; i < n; i++) {
-          const x = X[i], y = Y[i] - 0.02, z = Z[i];
+          const x = WX[i], y = WY[i] - 0.02, z = WZ[i];
           const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
           const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-          const col = Math.floor((cx + x1 * scale - ox) / cw);
-          if (col < 0 || col >= cols) continue;
-          const row = Math.floor((c0 - y2 * scale - oy) / ch);
-          if (row < 0 || row >= rows) continue;
-          const idx = row * cols + col;
-          if (z2 > zbuf[idx]) { zbuf[idx] = z2; lum[idx] = L[i]; hit[idx] = 1; }
+          cloud.tx[i] = cx + x1 * scale;
+          cloud.ty[i] = c0 - y2 * scale;
+          cloud.tz[i] = z2;
+          const d = clamp((z2 + 1.1) / 2.2, 0, 1);
+          const glint = 0.5 + 0.5 * Math.sin(t * 1.7 + x * 3.8 - z * 3.4 + y * 4.2);
+          cloud.lum[i] = clamp(WL[i] * (0.64 + 0.36 * d) * (0.88 + 0.12 * glint), 0, 1);
         }
-        PA.drawAscii(ctx, g);
+        cloud.simulate(t);
+        cloud.draw(ctx, { size: 1.04 });
+        const k = clamp(Math.min(w, h) / 470, 0.8, 1.1);
+        ctx.save();
+        ctx.fillStyle = '#121212';
+        for (let i = 0; i < motes.length; i++) {
+          const m = motes[i];
+          const s = (m.y + t * m.s) % 1;
+          const x = cx + (m.x + m.sw * Math.sin(s * TAU * m.f + m.p + t * 0.35)) * w;
+          const y = c0 + h * 0.46 - s * h * 0.94;
+          const a = m.a * Math.pow(Math.sin(Math.PI * s), 0.8);
+          if (a < 0.015) continue;
+          ctx.globalAlpha = a;
+          ctx.beginPath(); ctx.arc(x, y, m.r * k, 0, TAU); ctx.fill();
+        }
+        ctx.restore();
       }
     };
   });
@@ -943,24 +1254,34 @@
       }
     }
 
-    const n = arr.length / 4;
-    const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), Lm = new Float32Array(n);
-    for (let i = 0, j = 0; i < arr.length; i += 4, j++) { X[j] = arr[i]; Y[j] = arr[i + 1]; Z[j] = arr[i + 2]; Lm[j] = arr[i + 3]; }
-    let g = null, gw = 0, gh = 0;
+    const rawN = arr.length / 4;
+    const X0 = new Float32Array(rawN), Y0 = new Float32Array(rawN), Z0 = new Float32Array(rawN), L0 = new Float32Array(rawN);
+    for (let i = 0, j = 0; i < arr.length; i += 4, j++) { X0[j] = arr[i]; Y0[j] = arr[i + 1]; Z0[j] = arr[i + 2]; L0[j] = arr[i + 3]; }
+    const S = PA.sampleCloud(state, X0, Y0, Z0, L0, 606);
+    const n = S.n, WX = S.X, WY = S.Y, WZ = S.Z, WL = S.L;
+    const cloud = PA.createCloud(state, n, { seed: 609, scatter: 0.58, stiffness: 62, damping: 10.8 });
+    state.cloud = cloud;
+
+    // steam dust rising from the filling
+    const steam = [], sr = mulberry32(611);
+    for (let i = 0; i < 34; i++) {
+      steam.push({ x: sr() * 0.72 - 0.36, p: sr(), s: 0.055 + sr() * 0.055, amp: 0.02 + sr() * 0.036, f: 0.8 + sr() * 1.3, ph: sr() * TAU, r: 0.55 + sr() * 0.6, a: 0.2 + sr() * 0.3 });
+    }
 
     return {
-      resize() { gw = 0; },
+      resize() { cloud.invalidate(); },
+      start() { cloud.reset(); },
       frame(t) {
-        const { ctx, w, h } = state;
-        if (!g || gw !== w || gh !== h) { g = PA.makeAscii(w, h); gw = w; gh = h; }
+        const { ctx, w, h } = state, ptr = state.pointer;
         const cx = w / 2, c0 = h / 2 + h * 0.035;
         const scale = Math.min(w / 2.0, h / 1.12);
+        const k = clamp(Math.min(w, h) / 470, 0.8, 1.12);
 
         // aroma dashes drifting up from the filling
         ctx.save();
-        ctx.lineWidth = 1.1;
+        ctx.lineWidth = 1.05;
         ctx.setLineDash([1.6, 6.6]);
-        ctx.strokeStyle = 'rgba(18,18,18,0.3)';
+        ctx.strokeStyle = 'rgba(18,18,18,0.25)';
         for (let s = 0; s < 3; s++) {
           const dir = s === 1 ? -1 : 1;
           const baseX = cx + (s - 1) * w * 0.13;
@@ -975,24 +1296,39 @@
           ctx.stroke();
         }
         ctx.restore();
+        // hot dust motes
+        ctx.save();
+        ctx.fillStyle = '#121212';
+        for (let i = 0; i < steam.length; i++) {
+          const m = steam[i];
+          const s = (m.p + t * m.s) % 1;
+          const x = cx + (m.x + m.amp * Math.sin(s * TAU * m.f + m.ph + t * 0.6) * (0.35 + s)) * w * 1.25;
+          const y = c0 - h * 0.2 - s * h * 0.42;
+          const a = m.a * Math.pow(Math.sin(Math.PI * s), 0.9);
+          if (a < 0.015) continue;
+          ctx.globalAlpha = a;
+          ctx.beginPath(); ctx.arc(x, y, m.r * k * (0.7 + 0.5 * s), 0, TAU); ctx.fill();
+        }
+        ctx.restore();
 
-        PA.beginAscii(g);
-        const yaw = 0.42 + 0.16 * Math.sin(t * 0.38);
-        const pitch = 0.24 + 0.03 * Math.sin(t * 0.31 + 0.8);
+        const look = cloud.presence;
+        const lx = clamp(ptr.x / w - 0.5, -0.6, 0.6), ly = clamp(ptr.y / h - 0.5, -0.6, 0.6);
+        const yaw = 0.42 + 0.16 * Math.sin(t * 0.38) + lx * 0.85 * look;
+        const pitch = clamp(0.24 + 0.03 * Math.sin(t * 0.31 + 0.8) + ly * 0.46 * look, 0.06, 0.82);
         const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-        const { cw, ch, cols, rows, ox, oy, zbuf, lum, hit } = g;
         for (let i = 0; i < n; i++) {
-          const x = X[i], y = Y[i], z = Z[i];
+          const x = WX[i], y = WY[i], z = WZ[i];
           const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
           const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-          const col = Math.floor((cx + x1 * scale - ox) / cw);
-          if (col < 0 || col >= cols) continue;
-          const row = Math.floor((c0 - y2 * scale - oy) / ch);
-          if (row < 0 || row >= rows) continue;
-          const idx = row * cols + col;
-          if (z2 > zbuf[idx]) { zbuf[idx] = z2; lum[idx] = Lm[i]; hit[idx] = 1; }
+          cloud.tx[i] = cx + x1 * scale;
+          cloud.ty[i] = c0 - y2 * scale;
+          cloud.tz[i] = z2;
+          const d = clamp((z2 + 0.75) / 1.5, 0, 1);
+          const glint = 0.5 + 0.5 * Math.sin(t * 2.0 + x * 5.2 - z * 4.2 + y * 5.5);
+          cloud.lum[i] = clamp(WL[i] * (0.64 + 0.36 * d) * (0.87 + 0.13 * glint), 0, 1);
         }
-        PA.drawAscii(ctx, g);
+        cloud.simulate(t);
+        cloud.draw(ctx, { size: 1.04 });
       }
     };
   });
@@ -1036,50 +1372,54 @@
         for (let k = -1; k <= 1; k++) arr.push(x, y, k * TH, clamp(ring[1] + 0.14 * Math.max(0, Math.cos(th - 0.9)) + (k === 1 ? 0.08 : 0), 0.1, 1));
       }
     });
-    // chunk arr (quads of face pairs) into flat arrays
-    const count = arr.length / 4;
-    const X = new Float32Array(count), Y = new Float32Array(count), Z = new Float32Array(count), L = new Float32Array(count);
-    for (let i = 0, j = 0; i < arr.length; i += 4, j++) { X[j] = arr[i]; Y[j] = arr[i + 1]; Z[j] = arr[i + 2]; L[j] = arr[i + 3]; }
-    let g = null, gw = 0, gh = 0;
+    // chunk arr (quads of face pairs) into flat arrays, then thin to dust
+    const rawN = arr.length / 4;
+    const X0 = new Float32Array(rawN), Y0 = new Float32Array(rawN), Z0 = new Float32Array(rawN), L0 = new Float32Array(rawN);
+    for (let i = 0, j = 0; i < arr.length; i += 4, j++) { X0[j] = arr[i]; Y0[j] = arr[i + 1]; Z0[j] = arr[i + 2]; L0[j] = arr[i + 3]; }
+    const S = PA.sampleCloud(state, X0, Y0, Z0, L0, 707);
+    const n = S.n, WX = S.X, WY = S.Y, WZ = S.Z, WL = S.L;
+    const cloud = PA.createCloud(state, n, { seed: 709, scatter: 0.56, stiffness: 64, damping: 11 });
+    state.cloud = cloud;
 
     return {
-      resize() { gw = 0; },
+      resize() { cloud.invalidate(); },
+      start() { cloud.reset(); },
       frame(t) {
-        const { ctx, w, h } = state;
-        if (!g || gw !== w || gh !== h) { g = PA.makeAscii(w, h); gw = w; gh = h; }
+        const { ctx, w, h } = state, ptr = state.pointer;
         const cx = w / 2, c0 = h / 2 + h * 0.005;
         // dotted orbit rings behind the gear
         ctx.save();
         ctx.lineWidth = 1;
         ctx.setLineDash([1.7, 6.8]);
-        ctx.strokeStyle = 'rgba(18,18,18,0.28)';
+        ctx.strokeStyle = 'rgba(18,18,18,0.25)';
         [[0.47, 0.205, -0.36, 0], [0.385, 0.16, 0.52, 5]].forEach((o, i) => {
           ctx.lineDashOffset = -t * (14 + i * 5) - i * 7;
           ctx.beginPath(); ctx.ellipse(cx, c0, w * o[0], h * o[1], o[2], 0, TAU); ctx.stroke();
         });
         ctx.restore();
 
-        PA.beginAscii(g);
+        const look = cloud.presence;
+        const lx = clamp(ptr.x / w - 0.5, -0.6, 0.6), ly = clamp(ptr.y / h - 0.5, -0.6, 0.6);
         const spin = t * 0.42;
-        const wob = 0.26 * Math.sin(t * 0.34);
-        const tilt = 0.46 + 0.025 * Math.sin(t * 0.4);
+        const wob = 0.26 * Math.sin(t * 0.34) + lx * 0.8 * look;
+        const tilt = clamp(0.46 + 0.025 * Math.sin(t * 0.4) - ly * 0.5 * look, 0.12, 0.96);
         const cs = Math.cos(spin), ss = Math.sin(spin), cw = Math.cos(wob), sw = Math.sin(wob);
         const ct = Math.cos(tilt), st = Math.sin(tilt);
         const scale = Math.min(w, h) * 0.445;
-        const { cw: cellW, ch, cols, rows, ox, oy, zbuf, lum, hit } = g;
-        for (let i = 0; i < count; i++) {
-          const x = X[i], y = Y[i], z = Z[i];
+        for (let i = 0; i < n; i++) {
+          const x = WX[i], y = WY[i], z = WZ[i];
           const x1 = x * cs - y * ss, y1 = x * ss + y * cs;
           const x2 = x1 * cw + z * sw, z2 = -x1 * sw + z * cw;
           const y3 = y1 * ct - z2 * st, z3 = y1 * st + z2 * ct;
-          const col = Math.floor((cx + x2 * scale - ox) / cellW);
-          if (col < 0 || col >= cols) continue;
-          const row = Math.floor((c0 - y3 * scale - oy) / ch);
-          if (row < 0 || row >= rows) continue;
-          const idx = row * cols + col;
-          if (z3 > zbuf[idx]) { zbuf[idx] = z3; lum[idx] = L[i]; hit[idx] = 1; }
+          cloud.tx[i] = cx + x2 * scale;
+          cloud.ty[i] = c0 - y3 * scale;
+          cloud.tz[i] = z3;
+          const d = clamp((z3 + 0.72) / 1.44, 0, 1);
+          const glint = 0.5 + 0.5 * Math.sin(t * 2.1 + x * 4.5 + y * 3.8 - z * 4.4);
+          cloud.lum[i] = clamp(WL[i] * (0.64 + 0.36 * d) * (0.87 + 0.13 * glint), 0, 1);
         }
-        PA.drawAscii(ctx, g);
+        cloud.simulate(t);
+        cloud.draw(ctx, { size: 1.04 });
       }
     };
   });
@@ -1088,7 +1428,7 @@
      8 · Double helix (Journey)
      ===================================================== */
   PA.register('helix', function (state) {
-    const TURNS = 1.05, K = TAU * TURNS, N = 250, PH = -2.7;
+    const TURNS = 1.05, K = TAU * TURNS, N = 360, PH = -2.7;
     const A = new Float32Array((N + 1) * 3), B = new Float32Array((N + 1) * 3);
     for (let i = 0; i <= N; i++) {
       const s = i / N;
@@ -1096,29 +1436,65 @@
       A[i * 3] = Math.cos(th) * r; A[i * 3 + 1] = y; A[i * 3 + 2] = Math.sin(th) * r;
       B[i * 3] = -A[i * 3]; B[i * 3 + 1] = y; B[i * 3 + 2] = -A[i * 3 + 2];
     }
-    const rungs = [];
-    for (let i = 12; i < N; i += 12) {
-      for (let q = 1; q <= 5; q++) {
-        const f = q / 6;
-        rungs.push(
+    // Turn the two strands into tubes of dust: a dark core and a lighter halo.
+    const arr = [], hr = mulberry32(808);
+    function addStrand(S) {
+      for (let i = 0; i <= N; i++) {
+        const x = S[i * 3], y = S[i * 3 + 1], z = S[i * 3 + 2];
+        for (let q = 0; q < 4; q++) {
+          const core = q < 2;
+          const rad = core ? Math.sqrt(hr()) * 0.012 : 0.018 + hr() * 0.026;
+          const a = hr() * TAU;
+          arr.push(
+            x + Math.cos(a) * rad,
+            y + (hr() - 0.5) * 0.03,
+            z + Math.sin(a) * rad,
+            core ? 0.9 + (hr() - 0.5) * 0.1 : 0.56 + (hr() - 0.5) * 0.12
+          );
+        }
+      }
+    }
+    addStrand(A); addStrand(B);
+    // rungs between the strands
+    for (let i = 9; i < N; i += 9) {
+      for (let q = 1; q <= 12; q++) {
+        const f = q / 13;
+        arr.push(
           A[i * 3] + (B[i * 3] - A[i * 3]) * f,
-          A[i * 3 + 1], A[i * 3 + 2] + (B[i * 3 + 2] - A[i * 3 + 2]) * f
+          A[i * 3 + 1],
+          A[i * 3 + 2] + (B[i * 3 + 2] - A[i * 3 + 2]) * f,
+          0.5 + 0.12 * Math.sin(q * 1.7 + i)
         );
       }
     }
+    const rawN = arr.length / 4;
+    const X0 = new Float32Array(rawN), Y0 = new Float32Array(rawN), Z0 = new Float32Array(rawN), L0 = new Float32Array(rawN);
+    for (let i = 0, j = 0; i < arr.length; i += 4, j++) { X0[j] = arr[i]; Y0[j] = arr[i + 1]; Z0[j] = arr[i + 2]; L0[j] = arr[i + 3]; }
+    const S = PA.sampleCloud(state, X0, Y0, Z0, L0, 805);
+    const n = S.n, WX = S.X, WY = S.Y, WZ = S.Z, WL = S.L;
+    const cloud = PA.createCloud(state, n, { seed: 809, scatter: 0.56, stiffness: 62, damping: 10.8 });
+    state.cloud = cloud;
     const nodeIdx = [Math.round(0.08 * N), Math.round(0.52 * N), Math.round(0.96 * N)];
     const nodeKeys = ['year-2024', 'year-2025', 'year-2026'];
+    // dust orbiting the helix
+    const motes = [], mr = mulberry32(811);
+    for (let i = 0; i < 36; i++) {
+      motes.push({ y: mr() * 1.66 - 0.83, a: mr() * TAU, rad: 0.62 + mr() * 0.5, sp: (mr() > 0.5 ? 1 : -1) * (0.22 + mr() * 0.5), sz: 0.55 + mr() * 0.6, al: 0.16 + mr() * 0.34, ph: mr() * TAU });
+    }
 
     return {
-      resize() {},
+      resize() { cloud.invalidate(); },
+      start() { cloud.reset(); },
       frame(t) {
-        const { ctx, w, h } = state;
-        const yaw = 0.16 + 0.3 * Math.sin(t * 0.36);
-        const pitch = 0.17;
+        const { ctx, w, h } = state, ptr = state.pointer;
+        const look = cloud.presence;
+        const lx = clamp(ptr.x / w - 0.5, -0.6, 0.6), ly = clamp(ptr.y / h - 0.5, -0.6, 0.6);
+        const yaw = 0.16 + 0.28 * Math.sin(t * 0.36) + lx * 0.85 * look;
+        const pitch = clamp(0.17 + ly * 0.22 * look, 0.03, 0.46);
         const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
         const scale = Math.min(w / 2.24, h / 2.18);
         const cx = w / 2, c0 = h / 2 + h * 0.01;
-        const k = clamp(w / 470, 0.7, 1.2);
+        const k = clamp(Math.min(w, h) / 470, 0.8, 1.14);
 
         function proj(x, y, z, out) {
           const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
@@ -1132,30 +1508,38 @@
         ctx.lineWidth = 1;
         ctx.setLineDash([1.5, 6.5]);
         ctx.lineDashOffset = -t * 12;
-        ctx.strokeStyle = 'rgba(18,18,18,0.28)';
+        ctx.strokeStyle = 'rgba(18,18,18,0.26)';
         const gr = 0.42;
         ctx.beginPath();
         ctx.ellipse(cx, c0 + (0.84 * cp) * scale, gr * scale, gr * sp * scale, 0, 0, TAU);
         ctx.stroke();
         ctx.restore();
 
-        const bA = [], fA = [], bB = [], fB = [], bR = [], fR = [];
-        for (let i = 0; i <= N; i++) {
-          proj(A[i * 3], A[i * 3 + 1], A[i * 3 + 2], P);
-          (P[2] > 0 ? fA : bA).push(P[0], P[1]);
-          proj(B[i * 3], B[i * 3 + 1], B[i * 3 + 2], P);
-          (P[2] > 0 ? fB : bB).push(P[0], P[1]);
+        for (let i = 0; i < n; i++) {
+          proj(WX[i], WY[i], WZ[i], P);
+          cloud.tx[i] = P[0]; cloud.ty[i] = P[1]; cloud.tz[i] = P[2];
+          const d = clamp((P[2] + 0.9) / 1.8, 0, 1);
+          const glint = 0.5 + 0.5 * Math.sin(t * 2.0 + WX[i] * 6.0 - WY[i] * 3.5 + WZ[i] * 4.0);
+          cloud.lum[i] = clamp(WL[i] * (0.64 + 0.36 * d) * (0.87 + 0.13 * glint), 0, 1);
         }
-        for (let i = 0; i < rungs.length; i += 3) {
-          proj(rungs[i], rungs[i + 1], rungs[i + 2], P);
-          (P[2] > 0 ? fR : bR).push(P[0], P[1]);
+        cloud.simulate(t);
+        cloud.draw(ctx, { size: 1.05 });
+
+        // orbiting dust
+        ctx.save();
+        ctx.fillStyle = '#121212';
+        for (let i = 0; i < motes.length; i++) {
+          const m = motes[i];
+          const ang = m.a + t * m.sp;
+          const my = m.y + 0.07 * Math.sin(t * 0.5 + m.ph);
+          proj(Math.cos(ang) * m.rad, my, Math.sin(ang) * m.rad, P);
+          const depth = clamp((P[2] + 1.0) / 2.0, 0.25, 1);
+          const a = m.al * depth * (0.72 + 0.28 * Math.sin(t * 0.8 + m.ph));
+          if (a < 0.02) continue;
+          ctx.globalAlpha = a;
+          ctx.beginPath(); ctx.arc(P[0], P[1], m.sz * k * 0.85, 0, TAU); ctx.fill();
         }
-        fillDots(ctx, bR, 0.8 * k, 'rgba(18,18,18,0.16)');
-        fillDots(ctx, bB, 1.0 * k, 'rgba(18,18,18,0.2)');
-        fillDots(ctx, bA, 1.55 * k, 'rgba(18,18,18,0.25)');
-        fillDots(ctx, fR, 0.85 * k, 'rgba(18,18,18,0.4)');
-        fillDots(ctx, fB, 1.05 * k, 'rgba(18,18,18,0.52)');
-        fillDots(ctx, fA, 1.7 * k, 'rgba(14,14,14,0.92)');
+        ctx.restore();
 
         // year nodes + pinned labels
         for (let j = 0; j < 3; j++) {
