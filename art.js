@@ -116,9 +116,9 @@
     const factory = PA.objects[root.dataset.art];
     const canvas = root.querySelector('canvas');
     const ctx = canvas.getContext('2d');
-    const state = { root, canvas, ctx, w: 0, h: 0, dpr: 1, pins: {} };
+    const state = { root, canvas, ctx, w: 0, h: 0, dpr: 1, pins: {}, redraw() {} };
     root.querySelectorAll('[data-pin]').forEach((el) => { state.pins[el.dataset.pin] = el; });
-    const def = factory ? factory(state) : null;
+    let def = null;
     const reduce = PA.reduce;
     let running = false, raf = 0, elapsed = 0, last = 0, lastDraw = -1e9;
 
@@ -127,6 +127,8 @@
       ctx.clearRect(0, 0, state.w, state.h);
       def.frame(t || 0);
     }
+    state.redraw = function () { draw(elapsed); };
+    def = factory ? factory(state) : null;
     function resize() {
       const r = root.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) return;
@@ -394,30 +396,101 @@
   })();
 
   PA.register('globe', function (state) {
-    const yaw0 = -1.6, spin = 0.17, tilt = -0.15;
-    const ct = Math.cos(tilt), st = Math.sin(tilt);
-    function project(v, i, cyw, syw, R, ox, oy, out) {
+    const YAW0 = -1.6, TILT0 = -0.15, SPIN = 0.17;
+    const TILT_MIN = -1.05, TILT_MAX = 0.95;
+    let yaw = YAW0, tilt = TILT0;
+    let velYaw = PA.reduce ? 0 : SPIN, velTilt = 0;
+    let lastT = null;
+    let drag = null;
+    const root = state.root, canvas = state.canvas;
+
+    function radius() { return Math.max(Math.min(state.w, state.h) * 0.43, 1); }
+
+    function onDown(e) {
+      if (drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      e.preventDefault();
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+      velYaw = 0; velTilt = 0;
+      root.classList.add('is-dragging');
+    }
+
+    function onMove(e) {
+      if (!drag || drag.id !== e.pointerId) return;
+      const now = performance.now();
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!dx && !dy) return;
+      const R = radius();
+      const dyaw = dx / Math.max(R * 1.05, 100);
+      const dtilt = dy / Math.max(R * 3.4, 320);
+      yaw += dyaw;
+      tilt = clamp(tilt + dtilt, TILT_MIN, TILT_MAX);
+      const dt = clamp((now - drag.t) / 1000, 0.008, 0.2);
+      if (!PA.reduce) {
+        velYaw = lerp(velYaw, dyaw / dt, 0.6);
+        velTilt = lerp(velTilt, dtilt / dt, 0.6);
+      }
+      drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
+      if (!drag.moved) {
+        drag.moved = true;
+        root.classList.add('has-spun');
+      }
+      if (PA.reduce) state.redraw();
+    }
+
+    function onUp(e) {
+      if (!drag || (e && e.pointerId !== undefined && drag.id !== e.pointerId)) return;
+      const id = drag.id;
+      const idle = performance.now() - drag.t > 150;
+      drag = null;
+      root.classList.remove('is-dragging');
+      try { if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id); } catch (err) { /* ignore */ }
+      if (PA.reduce) { velYaw = 0; velTilt = 0; state.redraw(); return; }
+      if (idle) { velYaw = 0; velTilt = 0; }
+      else {
+        velYaw = clamp(velYaw, -8, 8);
+        velTilt = clamp(velTilt, -2.6, 2.6);
+      }
+    }
+
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
+    canvas.addEventListener('lostpointercapture', onUp);
+
+    function project(v, i, cyw, syw, ct, st, R, ox, oy, out) {
       const x = v[i], y = v[i + 1], z = v[i + 2];
       const x1 = x * cyw + z * syw, z1 = -x * syw + z * cyw;
       const x2 = x1 * ct - y * st, y2 = x1 * st + y * ct;
       out.push(ox + x2 * R, oy - y2 * R, z1);
     }
+
     return {
       resize() {},
       frame(t) {
         const { ctx, w, h } = state;
+        const dt = PA.reduce || lastT === null ? 0 : clamp(t - lastT, 0, 0.08);
+        lastT = t;
+        if (!drag && dt > 0) {
+          yaw += velYaw * dt;
+          tilt = clamp(tilt + velTilt * dt, TILT_MIN, TILT_MAX);
+          velYaw = lerp(velYaw, SPIN, 1 - Math.exp(-dt * 1.15));
+          velTilt = lerp(velTilt, 0, 1 - Math.exp(-dt * 2.4));
+          tilt = lerp(tilt, TILT0, (1 - Math.exp(-dt * 0.5)) * 0.55);
+        }
         const R = Math.min(w, h) * 0.43, cx = w / 2, c0 = h / 2 + h * 0.005;
-        const yaw = yaw0 + t * spin;
         const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const ct = Math.cos(tilt), st = Math.sin(tilt);
         const bLand = [], fLand = [], bGrid = [], fGrid = [];
         const tmp = [];
         for (let i = 0; i < globeData.land.length; i += 3) {
-          tmp.length = 0; project(globeData.land, i, cy, sy, R, cx, c0, tmp);
+          tmp.length = 0; project(globeData.land, i, cy, sy, ct, st, R, cx, c0, tmp);
           if (tmp[2] > 0.02) fLand.push(tmp[0], tmp[1]);
           else if (tmp[2] > -0.45) bLand.push(tmp[0], tmp[1]);
         }
         for (let i = 0; i < globeData.grid.length; i += 3) {
-          tmp.length = 0; project(globeData.grid, i, cy, sy, R, cx, c0, tmp);
+          tmp.length = 0; project(globeData.grid, i, cy, sy, ct, st, R, cx, c0, tmp);
           if (tmp[2] > 0.02) fGrid.push(tmp[0], tmp[1]);
           else if (tmp[2] > -0.45) bGrid.push(tmp[0], tmp[1]);
         }
@@ -427,20 +500,34 @@
         fillDots(ctx, fGrid, rd * 0.64, 'rgba(18,18,18,0.3)');
         fillDots(ctx, fLand, rd, 'rgba(18,18,18,0.86)');
 
-        // Kolkata marker
-        tmp.length = 0; project(globeData.mark, 0, cy, sy, R, cx, c0, tmp);
+        // Kolkata marker with expanding pulse rings
+        tmp.length = 0; project(globeData.mark, 0, cy, sy, ct, st, R, cx, c0, tmp);
         const mx = tmp[0], my = tmp[1], mz = tmp[2];
         const show = mz > 0.14;
         setPin(state.pins.kolkata, mx, my, show);
         if (show) {
+          const dot = clamp(R * 0.015, 2.9, 3.8);
           ctx.save();
-          ctx.strokeStyle = 'rgba(18,18,18,0.32)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.arc(mx, my, 5.5 + 1.8 * Math.sin(t * 2.2), 0, TAU);
-          ctx.stroke();
+          if (!PA.reduce) {
+            for (let k = 0; k < 2; k++) {
+              const u = (t * 0.55 + k * 0.5) % 1;
+              const rr = dot + 3 + u * clamp(R * 0.13, 18, 30);
+              ctx.globalAlpha = (1 - u) * (1 - u) * 0.55;
+              ctx.strokeStyle = '#121212';
+              ctx.lineWidth = 1.1;
+              ctx.beginPath(); ctx.arc(mx, my, rr, 0, TAU); ctx.stroke();
+            }
+          } else {
+            ctx.globalAlpha = 0.3;
+            ctx.strokeStyle = '#121212';
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.arc(mx, my, dot + 4.5, 0, TAU); ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(mx, my, dot + 1.7, 0, TAU); ctx.fill();
           ctx.fillStyle = '#111';
-          ctx.beginPath(); ctx.arc(mx, my, 3.1, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.arc(mx, my, dot, 0, TAU); ctx.fill();
           ctx.restore();
         }
       }

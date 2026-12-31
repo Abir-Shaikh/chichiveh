@@ -376,6 +376,33 @@ html.is-loading .pane.is-active .splitText .l { translate: 0 0.32em !important; 
 .pin--live { pointer-events: none; }
 .pin[data-off] { opacity: 0 !important; visibility: hidden; }
 
+/* interactive globe (About) */
+.art--globe { -webkit-user-select: none; user-select: none; cursor: default; }
+.art--globe, .art--globe canvas { touch-action: none; }
+.pane.is-active .art.art--globe { cursor: grab; }
+.pane.is-active .art.art--globe.is-dragging { cursor: grabbing; }
+.globe-hint {
+  position: absolute; left: 50%; bottom: 0.1rem; z-index: 2;
+  display: inline-flex; align-items: center; gap: 0.32rem;
+  translate: -50% 0; padding: 0.3rem 0.55rem;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.09), 0 4px 14px rgba(0, 0, 0, 0.06);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  color: var(--soft); font-size: 0.5625rem; letter-spacing: 0.06em; line-height: 1;
+  white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity 0.25s var(--ease);
+}
+.globe-hint__icon {
+  width: 0.72rem; height: 0.72rem; fill: none; stroke: currentColor;
+  stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round;
+}
+.pane.is-active .art--globe:hover .globe-hint { opacity: 1; }
+@media (hover: none) {
+  .pane.is-active .art--globe:not(.has-spun) .globe-hint { opacity: 0.88; }
+}
+.pane.is-active .art--globe.has-spun .globe-hint { opacity: 0; }
+html.is-loading .pane.is-active .globe-hint { opacity: 0 !important; }
+
 .tag--link {
   pointer-events: auto; cursor: pointer; gap: 0.34rem;
   transition: background-color 0.2s var(--ease), color 0.2s var(--ease), opacity 0.3s ease, translate 0.3s var(--ease);
@@ -782,7 +809,7 @@ html[data-view="contact"] .bar__hello {
 
 /* reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .pane, .pane .art, .rise, .splitText, .splitText .l, .tag, .pin, .credit, .index {
+  .pane, .pane .art, .rise, .splitText, .splitText .l, .tag, .pin, .credit, .index, .globe-hint {
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
   }

@@ -473,9 +473,12 @@
   /* ---------------------------------------------------------
      Touch swipe navigation
      --------------------------------------------------------- */
+  function isDraggableArt(target) {
+    return !!(target && target.closest && target.closest('.art--globe'));
+  }
   let touchStart = null;
   window.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1) { touchStart = null; return; }
+    if (e.touches.length !== 1 || isDraggableArt(e.target)) { touchStart = null; return; }
     const t = e.touches[0];
     touchStart = { x: t.clientX, y: t.clientY, at: performance.now(), target: e.target };
   }, { passive: true });
@@ -485,7 +488,7 @@
   window.addEventListener('touchend', (e) => {
     const s = touchStart;
     touchStart = null;
-    if (!s || sheetOpen()) return;
+    if (!s || sheetOpen() || isDraggableArt(s.target)) return;
     const t = e.changedTouches[0];
     if (!t) return;
     const dx = t.clientX - s.x;

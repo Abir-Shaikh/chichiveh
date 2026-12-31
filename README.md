@@ -30,6 +30,7 @@ Then open **http://127.0.0.1:4173/** in your browser. Press `Ctrl+C` in the term
 | `Space` / `Shift+Space` | Next / previous stop |
 | `Home` / `End` | First / last stop |
 | Swipe up / down (touch) | Next / previous stop |
+| Drag the About globe (mouse / touch) | Spin it in any direction; it glides and resumes auto-rotation |
 | Right-side index (desktop) | Jump to a stop |
 | **Menu** sheet (mobile) | Jump to a stop |
 | `#about`, `#vayu`, `#tortilla-cloud`, `#finance`, `#wrings-city`, `#toolbox`, `#journey`, `#contact` | Deep links |
@@ -39,7 +40,7 @@ Scrolling inside a long mobile section first scrolls its text; swiping past the 
 ## Stops
 
 1. **Cover** — “I build backends that hold up, and interfaces that feel effortless.”
-2. **About** — Kolkata, experience as an Intern at Infosys Springboard (Oct 2026 – Dec 2026), B.Tech CSE at Swami Vivekananda University.
+2. **About** — Kolkata, experience as an Intern at Infosys Springboard (Oct 2026 – Dec 2026), B.Tech CSE at Swami Vivekananda University, next to a draggable dot-matrix globe with a pulsing Kolkata marker.
 3. **Vayu** — sustainability analytics and carbon emission monitoring. Log travel, food, energy and waste; Spring Boot + PostgreSQL + Flyway behind a JWT-secured REST API, React + Vite PWA up front, installable with an offline activity queue.
 4. **Tortilla Cloud** — Spring Boot 3 custom food ordering: design a tortilla from ingredients, check out and follow order history behind a login. Thymeleaf pages + REST APIs, two Spring Security filter chains, JPA + H2, Bean Validation, Spring Integration and a RabbitMQ order listener.
 5. **Finance Backend** — Spring Boot REST API with VIEWER / ANALYST / ADMIN role-based access, pagination, filters and Stream-based dashboard analytics.
@@ -68,7 +69,7 @@ serve.js            zero-dependency local preview server
 Each stop mounts a canvas inside `[data-art]` and renders at ~30 fps only while active:
 
 - `monogram` — extruded geometric **A** in ASCII (Cover, Contact)
-- `globe` — rotating dot-matrix Earth with a pinned Kolkata marker (About)
+- `globe` — interactive rotating dot-matrix Earth with a pulsing Kolkata marker; drag to spin, release to glide (About)
 - `leaf` — dot-matrix leaf with moving wind streamlines (Vayu)
 - `taco` — folded ASCII taco shell with a filling crest and rising aroma dashes (Tortilla Cloud)
 - `ledger` — three layered ASCII discs with orbiting beads (Finance Backend)
