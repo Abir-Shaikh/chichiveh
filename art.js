@@ -588,7 +588,9 @@
         const look = cloud.presence;
         const lx = clamp(ptr.x / w - 0.5, -0.65, 0.65), ly = clamp(ptr.y / h - 0.5, -0.65, 0.65);
         const yaw = 0.30 * Math.sin(gt * 0.4) + 0.035 * Math.sin(gt * 0.93) + 0.05 + lx * 1.05 * look;
-        const pitch = 0.03 * Math.sin(gt * 0.3 + 0.6) + 0.015 + ly * 0.68 * look;
+        // Geometry is y-down (the same space the old ASCII grid used), so
+        // screen y adds and the pointer-follow pitch term is negated.
+        const pitch = 0.03 * Math.sin(gt * 0.3 + 0.6) + 0.015 - ly * 0.68 * look;
         const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
         const scale = Math.min(w / 1.26, h / 1.36);
         const cx = w / 2, c0 = h / 2 + h * 0.005;
@@ -597,7 +599,7 @@
           const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
           const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
           cloud.tx[i] = cx + x1 * scale;
-          cloud.ty[i] = c0 - y2 * scale;
+          cloud.ty[i] = c0 + y2 * scale;
           const d = clamp(z2 / 0.5 + 0.5, 0, 1);
           const glint = 0.5 + 0.5 * Math.sin(gt * 1.75 + x * 5.2 - y * 3.1 + z2 * 7.0);
           cloud.lum[i] = clamp(WL[i] * (0.68 + 0.32 * d) * (0.86 + 0.14 * glint), 0, 1);
